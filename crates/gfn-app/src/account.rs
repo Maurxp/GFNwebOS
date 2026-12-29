@@ -272,7 +272,7 @@ fn run(
     quit: &AtomicBool,
     send: &dyn Fn(Progress),
 ) -> Result<(), String> {
-    send(Progress::Starting(tr!("Starting", "Iniciando").into()));
+    send(Progress::Starting(tr!("Starting", "Iniciando", "Démarrage").into()));
     std::fs::create_dir_all(&config.data_dir).map_err(|e| format!("{}: {e}", config.data_dir.display()))?;
     let (core, events) = CoreClient::spawn(SpawnOptions {
         executable: &config.core,
@@ -316,15 +316,15 @@ fn run(
             match received.recv() {
                 Err(_) => return Ok(()),
                 Ok(Command::Retry) => {
-                    send(Progress::Starting(tr!("Loading your library", "Cargando tu biblioteca").into()));
+                    send(Progress::Starting(tr!("Loading your library", "Cargando tu biblioteca", "Chargement de votre bibliothèque").into()));
                     show_library(&call, send);
                     continue;
                 }
                 Ok(Command::Switch(user_id)) => {
-                    send(Progress::Starting(tr!("Switching accounts", "Cambiando de cuenta").into()));
+                    send(Progress::Starting(tr!("Switching accounts", "Cambiando de cuenta", "Changement de compte").into()));
                     if let Err(error) = switch_account(&call, &user_id) {
                         eprintln!("switching accounts: {error}");
-                        notice = Some(trf!("Could not switch accounts. {}", "No se pudo cambiar de cuenta. {}", lang::problem(&error)));
+                        notice = Some(trf!("Could not switch accounts. {}", "No se pudo cambiar de cuenta. {}", "Impossible de changer de compte. {}", lang::problem(&error)));
                     }
                 }
                 // Backing out leaves the current account active.
@@ -332,7 +332,7 @@ fn run(
                     sign_in(&call, quit, send, true)?;
                 }
                 Ok(Command::SignOut) => {
-                    send(Progress::Starting(tr!("Signing out", "Cerrando sesión").into()));
+                    send(Progress::Starting(tr!("Signing out", "Cerrando sesión", "Déconnexion").into()));
                     call("auth.logout", json!({}), 30)?;
                 }
             }
@@ -367,7 +367,7 @@ fn show_library(call: &Call<'_>, send: &dyn Fn(Progress)) {
     if let Err(error) = call("settings.set", json!({"key": "appLanguage", "value": lang::current().code()}), 10) {
         eprintln!("catalog language: {error}");
     }
-    let retrying = || send(Progress::Starting(tr!("The connection is slow. Trying again", "La conexión está lenta. Intentando de nuevo").into()));
+    let retrying = || send(Progress::Starting(tr!("The connection is slow. Trying again", "La conexión está lenta. Intentando de nuevo", "La connexion est lente. Nouvel essai").into()));
     let patient = |method: &str, params: Value, secs: u64| persistent(call, &RETRY_AFTER, &retrying, method, params, secs);
     match library(&patient) {
         Ok(games) => send(Progress::Library(games)),
@@ -473,7 +473,7 @@ fn saved_accounts(call: &Call<'_>, except: Option<&str>) -> Vec<SavedAccount> {
         .into_iter()
         .filter_map(|account| {
             let user_id = account["userId"].as_str()?.to_owned();
-            let name = account["displayName"].as_str().filter(|name| !name.is_empty()).unwrap_or(tr!("Account", "Cuenta")).to_owned();
+            let name = account["displayName"].as_str().filter(|name| !name.is_empty()).unwrap_or(tr!("Account", "Cuenta", "Compte")).to_owned();
             let code = account["providerCode"].as_str().unwrap_or_default();
             let provider = providers.iter().find(|p| p.code == code).map_or(code, |p| p.display_name.as_str()).to_owned();
             Some(SavedAccount { user_id, name, provider })
@@ -552,7 +552,7 @@ fn sign_in(call: &Call<'_>, quit: &AtomicBool, send: &dyn Fn(Progress), adding: 
             ProviderPrompt::Saved(user_id) => {
                 match switch_account(call, &user_id) {
                     Ok(session) if !session["session"].is_null() => return Ok(Some(session)),
-                    Ok(_) => problem = Some(tr!("That account's sign-in has expired. Sign in again.", "El inicio de sesión de esa cuenta venció. Inicia sesión otra vez.").to_owned()),
+                    Ok(_) => problem = Some(tr!("That account's sign-in has expired. Sign in again.", "El inicio de sesión de esa cuenta venció. Inicia sesión otra vez.", "La connexion de ce compte a expiré. Reconnectez-vous.").to_owned()),
                     Err(error) => problem = Some(sign_in_problem(&error)),
                 }
                 ask = true;
@@ -606,7 +606,7 @@ fn device_sign_in(call: &Call<'_>, quit: &AtomicBool, send: &dyn Fn(Progress), p
             }
         }
     }
-    send(Progress::Starting(tr!("Signing in", "Iniciando sesión").into()));
+    send(Progress::Starting(tr!("Signing in", "Iniciando sesión", "Connexion").into()));
     call("auth.device.complete", json!({"attemptId": attempt_id, "staySignedIn": true}), 30).map(Some)
 }
 
@@ -672,7 +672,7 @@ fn discover_providers(call: &Call<'_>) -> Result<(Vec<ProviderChoice>, Option<St
         discovery["discovery"]["message"]
             .as_str()
             .filter(|message| !message.is_empty())
-            .unwrap_or(tr!("The sign-in provider list couldn't be loaded.", "No se pudo cargar la lista de proveedores."))
+            .unwrap_or(tr!("The sign-in provider list couldn't be loaded.", "No se pudo cargar la lista de proveedores.", "La liste des fournisseurs de connexion n'a pas pu être chargée."))
             .to_owned()
     });
     Ok((providers, degraded))
@@ -737,7 +737,7 @@ fn genre_names(definitions: &Value) -> HashMap<String, String> {
 
 fn game(value: &Value) -> Game {
     let text = |v: &Value| v.as_str().filter(|s| !s.is_empty()).map(str::to_owned);
-    let title = text(&value["title"]).unwrap_or_else(|| tr!("Untitled", "Sin título").into());
+    let title = text(&value["title"]).unwrap_or_else(|| tr!("Untitled", "Sin título", "Sans titre").into());
     Game {
         app_id: value["id"].clone(),
         art: text(&value["imageUrl"]).or_else(|| text(&value["keyArtUrl"])).or_else(|| text(&value["heroImageUrl"])),

@@ -36,7 +36,8 @@ const SHADE: Rgba = [14, 15, 18, 235];
 pub(super) fn month_name(month: u32) -> &'static str {
     const ENGLISH: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const SPANISH: [&str; 12] = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
-    tr!(ENGLISH, SPANISH)[month as usize - 1]
+    const FRENCH: [&str; 12] = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+    tr!(ENGLISH, SPANISH, FRENCH)[month as usize - 1]
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,21 +123,24 @@ impl Detail {
 
     fn hint(&self) -> Hints {
         if self.viewer.is_some() {
-            return tr!(&[(Key::LeftRight, "Browse"), (Key::Back, "Close")], &[(Key::LeftRight, "Ver más"), (Key::Back, "Cerrar")]);
+            return tr!(&[(Key::LeftRight, "Browse"), (Key::Back, "Close")], &[(Key::LeftRight, "Ver más"), (Key::Back, "Cerrar")], &[(Key::LeftRight, "Parcourir"), (Key::Back, "Fermer")]);
         }
         match self.focus {
             Focus::Store => tr!(
                 &[(Key::LeftRight, "Change the store"), (Key::Back, "Library")],
-                &[(Key::LeftRight, "Cambiar de tienda"), (Key::Back, "Biblioteca")]
+                &[(Key::LeftRight, "Cambiar de tienda"), (Key::Back, "Biblioteca")],
+                &[(Key::LeftRight, "Changer de boutique"), (Key::Back, "Bibliothèque")]
             ),
-            Focus::Play => tr!(&[(Key::Ok, "Play"), (Key::Back, "Library")], &[(Key::Ok, "Jugar"), (Key::Back, "Biblioteca")]),
+            Focus::Play => tr!(&[(Key::Ok, "Play"), (Key::Back, "Library")], &[(Key::Ok, "Jugar"), (Key::Back, "Biblioteca")], &[(Key::Ok, "Jouer"), (Key::Back, "Bibliothèque")]),
             Focus::Screenshots => tr!(
                 &[(Key::Ok, "Screenshots"), (Key::Play, "Play"), (Key::Back, "Library")],
-                &[(Key::Ok, "Capturas"), (Key::Play, "Jugar"), (Key::Back, "Biblioteca")]
+                &[(Key::Ok, "Capturas"), (Key::Play, "Jugar"), (Key::Back, "Biblioteca")],
+                &[(Key::Ok, "Captures d'écran"), (Key::Play, "Jouer"), (Key::Back, "Bibliothèque")]
             ),
             Focus::Strip(_) => tr!(
                 &[(Key::Ok, "View"), (Key::Play, "Play"), (Key::Back, "Library")],
-                &[(Key::Ok, "Ver"), (Key::Play, "Jugar"), (Key::Back, "Biblioteca")]
+                &[(Key::Ok, "Ver"), (Key::Play, "Jugar"), (Key::Back, "Biblioteca")],
+                &[(Key::Ok, "Voir"), (Key::Play, "Jouer"), (Key::Back, "Bibliothèque")]
             ),
         }
     }
@@ -168,7 +172,7 @@ fn store_name(code: &str) -> String {
         "XBOX" | "MICROSOFT" | "MICROSOFT_STORE" => "Xbox".into(),
         "GOG" => "GOG".into(),
         "BATTLENET" | "BATTLE_NET" => "Battle.net".into(),
-        "" => tr!("Unknown store", "Tienda desconocida").into(),
+        "" => tr!("Unknown store", "Tienda desconocida", "Boutique inconnue").into(),
         _ => title_case(code),
     }
 }
@@ -212,13 +216,13 @@ fn today() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| (since.as_secs() / 86_400) as i64)
 }
 
-/// tr!("Today", "Hoy"), tr!("Yesterday", "Ayer"), "5 days ago", then the date. Dates are UTC, as NVIDIA sends them.
+/// tr!("Today", "Hoy", "Aujourd'hui"), tr!("Yesterday", "Ayer", "Hier"), "5 days ago", then the date. Dates are UTC, as NVIDIA sends them.
 fn last_played_text(iso: &str, today: i64) -> Option<String> {
     let days = today - date_days(iso)?;
     Some(match days {
-        ..=0 => tr!("Today", "Hoy").into(),
-        1 => tr!("Yesterday", "Ayer").into(),
-        2..=13 => trf!("{days} days ago", "Hace {days} días"),
+        ..=0 => tr!("Today", "Hoy", "Aujourd'hui").into(),
+        1 => tr!("Yesterday", "Ayer", "Hier").into(),
+        2..=13 => trf!("{days} days ago", "Hace {days} días", "Il y a {days} jours"),
         _ => {
             let (year, month, day) = date_parts(iso)?;
             format!("{day} {} {year}", month_name(month))
@@ -229,7 +233,7 @@ fn last_played_text(iso: &str, today: i64) -> Option<String> {
 fn facts(game: &Game, today: i64) -> Vec<(&'static str, String)> {
     let released = game.released.as_deref().and_then(date_parts).map(|(year, _, _)| year.to_string());
     let last_played = game.last_played.as_deref().and_then(|iso| last_played_text(iso, today));
-    [(tr!("Publisher", "Editor"), game.publisher.clone()), (tr!("Developer", "Desarrollador"), game.developer.clone()), (tr!("Released", "Lanzamiento"), released), (tr!("Last played", "Última vez"), last_played)]
+    [(tr!("Publisher", "Editor", "Éditeur"), game.publisher.clone()), (tr!("Developer", "Desarrollador", "Développeur"), game.developer.clone()), (tr!("Released", "Lanzamiento", "Sortie"), released), (tr!("Last played", "Última vez", "Dernière partie"), last_played)]
         .into_iter()
         .filter_map(|(label, value)| Some((label, value?)))
         .collect()
@@ -371,7 +375,7 @@ impl App {
         let store = Rect::new(MARGIN, BADGES_Y, self.painter.text_width(&store_label, BADGE_SIZE, true) + 40.0, BADGE_H);
         let play = Rect::new(MARGIN, BUTTONS_Y, 240.0, BUTTON_H);
         let screenshots = (!game.screenshots.is_empty()).then(|| {
-            Rect::new(play.x + play.w + 20.0, BUTTONS_Y, self.painter.text_width(tr!("Screenshots", "Capturas"), 28.0, true) + 64.0, BUTTON_H)
+            Rect::new(play.x + play.w + 20.0, BUTTONS_Y, self.painter.text_width(tr!("Screenshots", "Capturas", "Captures d'écran"), 28.0, true) + 64.0, BUTTON_H)
         });
         let last = (detail.strip_first + STRIP_SHOWN).min(game.screenshots.len());
         let strip = (detail.strip_first..last)
@@ -472,9 +476,9 @@ impl App {
         let genres = p.fit(&genres, 26.0, false, CANVAS_W - MARGIN - x - 8.0);
         p.text(window, &genres, x + 8.0, BADGES_Y + 8.0, 26.0, DIM, false, Align::Left);
 
-        button(p, window, layout.play, tr!("Play", "Jugar"), focus == Focus::Play);
+        button(p, window, layout.play, tr!("Play", "Jugar", "Jouer"), focus == Focus::Play);
         if let Some(rect) = layout.screenshots {
-            button(p, window, rect, tr!("Screenshots", "Capturas"), focus == Focus::Screenshots);
+            button(p, window, rect, tr!("Screenshots", "Capturas", "Captures d'écran"), focus == Focus::Screenshots);
         }
 
         if let Some(description) = &game.description {
@@ -495,7 +499,7 @@ impl App {
 
         if let (Some((first, _)), Some((last, _))) = (layout.strip.first(), layout.strip.last()) {
             let count = game.screenshots.len();
-            let label = if count > STRIP_SHOWN { trf!("Screenshots  ·  {}–{} of {count}", "Capturas  ·  {}–{} de {count}", first + 1, last + 1) } else { tr!("Screenshots", "Capturas").into() };
+            let label = if count > STRIP_SHOWN { trf!("Screenshots  ·  {}–{} of {count}", "Capturas  ·  {}–{} de {count}", "Captures d'écran  ·  {}–{} sur {count}", first + 1, last + 1) } else { tr!("Screenshots", "Capturas", "Captures d'écran").into() };
             p.text(window, &label, MARGIN, STRIP_Y - 44.0, 24.0, DIM, false, Align::Left);
         }
         for (rect, url, focused) in &thumbs {
@@ -547,7 +551,7 @@ impl App {
         };
         match ready(&full[0]) {
             Some(texture) => p.image(window, texture, Rect::new(0.0, 0.0, CANVAS_W, CANVAS_H), 255),
-            None => p.text(window, tr!("Loading…", "Cargando…"), CANVAS_W / 2.0, 500.0, 34.0, DIM, false, Align::Center),
+            None => p.text(window, tr!("Loading…", "Cargando…", "Chargement…"), CANVAS_W / 2.0, 500.0, 34.0, DIM, false, Align::Center),
         }
         p.fade(window, Rect::new(0.0, 0.0, CANVAS_W, 200.0), [0, 0, 0, 200], Fade::Down);
         p.fade(window, Rect::new(0.0, 760.0, CANVAS_W, CANVAS_H - 760.0), [0, 0, 0, 220], Fade::Up);
@@ -580,7 +584,9 @@ impl App {
                 "Cyberpunk 2077 is an open-world, action-adventure RPG set in the dark future of Night City — a dangerous \
                  megalopolis obsessed with power, glamor, and ceaseless body modification.",
                 "Cyberpunk 2077 es un RPG de acción y aventura en mundo abierto, ambientado en el oscuro futuro de Night \
-                 City: una megalópolis peligrosa, obsesionada con el poder, el glamur y la modificación corporal."
+                 City: una megalópolis peligrosa, obsesionada con el poder, el glamur y la modificación corporal.",
+                "Cyberpunk 2077 est un RPG d'action-aventure en monde ouvert, situé dans le sombre futur de Night City : \
+                 une mégalopole dangereuse, obsédée par le pouvoir, le glamour et les modifications corporelles."
             )
             .into(),
         );

@@ -267,9 +267,10 @@ mod tests {
 
     #[test]
     fn notes_are_shown_in_the_interfaces_language() {
-        let notes = "### English\n\nFirst.\n\n#### Added\n- Spanish\r\n\n### Español\n\nPrimera.\n\n#### Novedades\n- Español\n";
+        let notes = "### English\n\nFirst.\n\n#### Added\n- Spanish\r\n\n### Español\n\nPrimera.\n\n#### Novedades\n- Español\n\n### Français\n\nPremière.\n\n#### Nouveautés\n- Français\n";
         assert_eq!(notes_in(notes, Language::Spanish), "Primera.\n\n#### Novedades\n- Español");
         assert_eq!(notes_in(notes, Language::English), "First.\n\n#### Added\n- Spanish");
+        assert_eq!(notes_in(notes, Language::French), "Première.\n\n#### Nouveautés\n- Français");
         assert_eq!(notes_in("- Only this", Language::Spanish), "- Only this");
         assert_eq!(notes_in("### English\n- Only this", Language::Spanish), "### English\n- Only this");
     }

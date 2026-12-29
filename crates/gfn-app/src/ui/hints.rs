@@ -35,12 +35,12 @@ impl Glyphs {
     }
 }
 
-/// The setting's choices: stored value, then its English and Spanish names.
-pub const CHOICES: [(&str, &str, &str); 4] = [
-    ("auto", "Automatic", "Automático"),
-    ("xbox", "Xbox", "Xbox"),
-    ("playstation", "PlayStation", "PlayStation"),
-    ("remote", "Remote", "Control remoto"),
+/// The setting's choices: stored value, then its English, Spanish and French names.
+pub const CHOICES: [(&str, &str, &str, &str); 4] = [
+    ("auto", "Automatic", "Automático", "Automatique"),
+    ("xbox", "Xbox", "Xbox", "Xbox"),
+    ("playstation", "PlayStation", "PlayStation", "PlayStation"),
+    ("remote", "Remote", "Control remoto", "Télécommande"),
 ];
 
 /// What a hint's button does, whatever it is called on the device in hand.
@@ -122,8 +122,8 @@ fn glyph(key: Key, glyphs: Glyphs, colour_keys: bool) -> Option<Glyph> {
         (Key::Up, _) => Glyph::Arrows("↑"),
         (Key::Down, _) => Glyph::Arrows("↓"),
         (Key::Ok, Remote) => Glyph::Name("OK"),
-        (Key::Back, Remote) => Glyph::Name(tr!("Back", "Atrás")),
-        (Key::Play, Remote) if colour_keys => Glyph::Name(tr!("Green", "Verde")),
+        (Key::Back, Remote) => Glyph::Name(tr!("Back", "Atrás", "Retour")),
+        (Key::Play, Remote) if colour_keys => Glyph::Name(tr!("Green", "Verde", "Vert")),
         (Key::Play | Key::Pages, Remote) => return None,
         (Key::Ok, Xbox) => Glyph::Letter("A", A_GREEN),
         (Key::Back, Xbox) => Glyph::Letter("B", B_RED),

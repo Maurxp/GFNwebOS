@@ -165,9 +165,9 @@ Game names and artwork belong to their owners, see the
 - The TV stays awake while a controller is in use.
 
 ### Language
-- English and **Spanish (Latin America)**, following the TV's language until one is chosen.
+- English, **Spanish (Latin America)** and **French**, following the TV's language until one is chosen.
 - Genres and game descriptions in the chosen language; games are requested in Spanish (Latin America,
-  Mexico, then Spain) when the service offers it.
+  Mexico, then Spain) or in French (France, then any French) when the service offers it.
 
 ### Help
 - **Diagnostics** in Settings makes a report of the app's last three runs, the TV, its network and

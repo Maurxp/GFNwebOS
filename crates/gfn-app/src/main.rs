@@ -1,7 +1,7 @@
 //! GeForce NOW for LG webOS.
 //!
 //!     gfn-app [--core PATH] [--data-dir DIR] [--codec C] [--max-bitrate MBPS] [--verbose]
-//!             [--language en|es] [--buttons auto|xbox|playstation|remote]
+//!             [--language en|es|fr] [--buttons auto|xbox|playstation|remote]
 //!             [--screenshot FILE.png [--screenshot-after SECONDS]] [--preview SCREEN]
 //!             [--window WxH]
 //!
@@ -129,7 +129,7 @@ fn stream_settings(args: &[String], path: &std::path::Path) -> Result<settings::
         stream.max_bitrate_mbps = value.parse().map_err(|_| format!("--max-bitrate {value}: not a whole number"))?;
     }
     if let Some(code) = flag(args, "--language") {
-        stream.language = lang::Language::from_code(code).ok_or_else(|| format!("--language {code}: expected en or es"))?;
+        stream.language = lang::Language::from_code(code).ok_or_else(|| format!("--language {code}: expected en, es or fr"))?;
     }
     if let Some(buttons) = flag(args, "--buttons") {
         if !ui::hints::CHOICES.iter().any(|(value, ..)| *value == buttons) {

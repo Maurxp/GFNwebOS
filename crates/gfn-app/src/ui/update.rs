@@ -67,9 +67,9 @@ enum Choice {
 impl Choice {
     fn label(self) -> &'static str {
         match self {
-            Self::Install => tr!("Update now", "Actualizar ahora"),
-            Self::Later => tr!("Later", "Más tarde"),
-            Self::Close => tr!("Close", "Cerrar"),
+            Self::Install => tr!("Update now", "Actualizar ahora", "Mettre à jour"),
+            Self::Later => tr!("Later", "Más tarde", "Plus tard"),
+            Self::Close => tr!("Close", "Cerrar", "Fermer"),
         }
     }
 }
@@ -92,7 +92,7 @@ pub(super) fn day_text(iso: &str) -> Option<String> {
 /// "Version 0.1.0 · fc8dd23 · 17 Oct 2026", leaving out what the build does not know.
 pub(super) fn version_text() -> String {
     let date = day_text(release::COMMIT_DATE);
-    let parts = [Some(trf!("Version {}", "Versión {}", release::VERSION)), Some(release::COMMIT.to_owned()).filter(|c| !c.is_empty()), date];
+    let parts = [Some(trf!("Version {}", "Versión {}", "Version {}", release::VERSION)), Some(release::COMMIT.to_owned()).filter(|c| !c.is_empty()), date];
     parts.into_iter().flatten().collect::<Vec<_>>().join("  ·  ")
 }
 
@@ -254,13 +254,13 @@ impl App {
                 rows.push(Row { text: String::new(), indent: 0.0, bold: false, color: body, bullet: false });
             }
             let heading = match day_text(&release.date) {
-                Some(day) => trf!("Version {}  ·  {day}", "Versión {}  ·  {day}", release.version),
-                None => trf!("Version {}", "Versión {}", release.version),
+                Some(day) => trf!("Version {}  ·  {day}", "Versión {}  ·  {day}", "Version {}  ·  {day}", release.version),
+                None => trf!("Version {}", "Versión {}", "Version {}", release.version),
             };
             rows.push(Row { text: heading, indent: 0.0, bold: true, color: ACCENT, bullet: false });
             let lines = release::notes_lines(&release::notes_in(&release.notes, lang::current()));
             if lines.is_empty() {
-                rows.push(Row { text: tr!("No notes for this release.", "Esta versión no tiene notas.").into(), indent: 0.0, bold: false, color: DIM, bullet: false });
+                rows.push(Row { text: tr!("No notes for this release.", "Esta versión no tiene notas.", "Aucune note pour cette version.").into(), indent: 0.0, bold: false, color: DIM, bullet: false });
             }
             for line in lines {
                 let (text, indent, bold, color, bullet) = match line {
@@ -286,7 +286,7 @@ impl App {
         }
         let rows = self.notes_rows();
         let Some(newest) = self.releases.first() else { return };
-        let title = trf!("Version {} is available", "La versión {} está disponible", newest.version);
+        let title = trf!("Version {} is available", "La versión {} está disponible", "La version {} est disponible", newest.version);
         let buttons = self.notes_buttons();
         let notes = self.notes.as_mut().expect("checked");
         let column = notes.width();
@@ -302,11 +302,12 @@ impl App {
         let (x, y) = (BOX.x + PAD, BOX.y + PAD);
         p.text(window, &title, x, y, 44.0, TEXT, true, Align::Left);
         let (about, color) = match &notes.stage {
-            Stage::Manual(Some(error)) => (trf!("It wasn't installed: {error}", "No se instaló: {error}"), WARN),
+            Stage::Manual(Some(error)) => (trf!("It wasn't installed: {error}", "No se instaló: {error}", "L'installation a échoué : {error}"), WARN),
             Stage::Manual(None) => (
                 trf!(
                     "You have {}. This TV doesn't let the app install updates: scan the code, download the new .ipk and install it over this app, without removing it. Your accounts and settings stay.",
                     "Tienes la {}. Esta TV no deja que la app instale actualizaciones: escanea el código, descarga el nuevo .ipk e instálalo encima de esta app, sin borrarla. Conservas tus cuentas y ajustes.",
+                    "Vous avez la {}. Cette TV ne permet pas à l'application d'installer les mises à jour : scannez le code, téléchargez le nouveau .ipk et installez-le par-dessus cette application, sans la supprimer. Vos comptes et réglages sont conservés.",
                     release::VERSION
                 ),
                 DIM,
@@ -315,6 +316,7 @@ impl App {
                 trf!(
                     "You have {}. The app closes to update and opens again by itself; your accounts and settings stay. If you choose Later, the green arrow in the library opens this window.",
                     "Tienes la {}. La app se cierra, se actualiza y se abre sola; conservas tus cuentas y ajustes. Si eliges Más tarde, la flecha verde de la biblioteca abre esta ventana.",
+                    "Vous avez la {}. L'application se ferme pour se mettre à jour, puis se rouvre toute seule ; vos comptes et réglages sont conservés. Si vous choisissez Plus tard, la flèche verte de la bibliothèque rouvre cette fenêtre.",
                     release::VERSION
                 ),
                 DIM,
@@ -349,7 +351,7 @@ impl App {
                 p.image(window, texture, qr, 255);
             }
             let caption = Rect::new(qr.x - 20.0, qr.y + qr.h + 36.0, qr.w + 40.0, 200.0);
-            p.paragraph(window, tr!("Scan for the release page and its download", "Escanea para ver la página de la versión y descargarla"), caption, 24.0, DIM, Align::Center);
+            p.paragraph(window, tr!("Scan for the release page and its download", "Escanea para ver la página de la versión y descargarla", "Scannez pour voir la page de la version et la télécharger"), caption, 24.0, DIM, Align::Center);
         }
 
         for (i, (choice, rect)) in buttons.iter().enumerate() {
@@ -358,17 +360,18 @@ impl App {
             p.text(window, choice.label(), rect.x + rect.w / 2.0, rect.y + 15.0, 30.0, if focused { ON_ACCENT } else { TEXT }, true, Align::Center);
         }
         let (status, done) = match notes.stage {
-            Stage::Downloading(percent) => (trf!("Downloading  {percent} %", "Descargando  {percent} %"), f32::from(percent) / 100.0),
-            Stage::Installing => (tr!("Installing. The app will close and open again.", "Instalando. La app se cerrará y se volverá a abrir.").to_owned(), 1.0),
+            Stage::Downloading(percent) => (trf!("Downloading  {percent} %", "Descargando  {percent} %", "Téléchargement  {percent} %"), f32::from(percent) / 100.0),
+            Stage::Installing => (tr!("Installing. The app will close and open again.", "Instalando. La app se cerrará y se volverá a abrir.", "Installation en cours. L'application va se fermer, puis se rouvrir.").to_owned(), 1.0),
             Stage::Offer | Stage::Manual(_) => {
                 let scrolls = rows.len() > visible_rows();
                 let hint: Hints = match (scrolls, buttons.len() > 1) {
                     (true, true) => tr!(
                         &[(Key::UpDown, "Scroll"), (Key::LeftRight, "Move"), (Key::Ok, "Choose")],
-                        &[(Key::UpDown, "Desplazar"), (Key::LeftRight, "Mover"), (Key::Ok, "Elegir")]
+                        &[(Key::UpDown, "Desplazar"), (Key::LeftRight, "Mover"), (Key::Ok, "Elegir")],
+                        &[(Key::UpDown, "Défiler"), (Key::LeftRight, "Se déplacer"), (Key::Ok, "Choisir")]
                     ),
-                    (true, false) => tr!(&[(Key::UpDown, "Scroll")], &[(Key::UpDown, "Desplazar")]),
-                    (false, true) => tr!(&[(Key::LeftRight, "Move"), (Key::Ok, "Choose")], &[(Key::LeftRight, "Mover"), (Key::Ok, "Elegir")]),
+                    (true, false) => tr!(&[(Key::UpDown, "Scroll")], &[(Key::UpDown, "Desplazar")], &[(Key::UpDown, "Défiler")]),
+                    (false, true) => tr!(&[(Key::LeftRight, "Move"), (Key::Ok, "Choose")], &[(Key::LeftRight, "Mover"), (Key::Ok, "Elegir")], &[(Key::LeftRight, "Se déplacer"), (Key::Ok, "Choisir")]),
                     (false, false) => &[],
                 };
                 hints::draw(p, window, hint, BOX.x + BOX.w - PAD, BUTTON_Y + 20.0, 26.0, DIM);

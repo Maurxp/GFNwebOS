@@ -107,7 +107,7 @@ cargo run -p gfn-app --features sim
 
 Options:
 
-- `--language en|es` picks the interface's language.
+- `--language en|es|fr` picks the interface's language.
 - `--buttons xbox|playstation|remote` picks which buttons the hints at the foot of the screens show
   (`auto`, the default, follows what was used last).
 - `--window WxH` sets the window size (1280x720 by default). The window draws at the display's full

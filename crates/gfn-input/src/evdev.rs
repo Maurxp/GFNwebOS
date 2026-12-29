@@ -15,7 +15,7 @@ use crate::rumble::Command;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PadEvent {
-    /// `layout` is the button layout chosen for it: `xbox`, `sony` or `sony-generic`. `vibrates` is
+    /// `layout` is the button layout chosen for it: `xbox`, `sony`, `sony-generic` or `sequential`. `vibrates` is
     /// whether its driver offers vibration.
     Added { id: i32, name: String, layout: &'static str, vibrates: bool },
     Removed { id: i32 },
@@ -149,10 +149,20 @@ mod layout {
         // hid-sony before Linux 4.10 left the DualShock to hid-generic: buttons in HID order,
         // square first. Newer hid-sony follows the gamepad spec (no BTN_C).
         let sony_generic = vendor == VENDOR_SONY && has_key(BTN_C);
+        // Some Xbox-style controllers (a GuliKit ES Pro in PC mode over Bluetooth, seen as
+        // 045e:02e0) are left to hid-generic and report their ten buttons in HID order,
+        // 0x130 to 0x139 with no gaps, plus KEY_MENU for the guide button. The Xbox layout
+        // skips 0x132 and 0x135, which would leave X and RB dead and shift the rest. A real
+        // Xbox controller declares 0x13a to 0x13e instead, so the two never collide.
+        let sequential = [0x132, 0x135, 0x138, 0x139].iter().all(|&code| has_key(code))
+            && !(0x13a..=0x13e).any(|code| has_key(code));
         let (name, buttons): (&'static str, &[(u16, u8)]) = if sony_generic {
             ("sony-generic", &[(0x130, 2), (0x131, 0), (0x132, 1), (0x133, 3), (0x134, 9), (0x135, 10), (0x138, 4), (0x139, 6), (0x13a, 7), (0x13b, 8), (0x13c, 5)])
         } else if vendor == VENDOR_SONY {
             ("sony", &[(0x130, 0), (0x131, 1), (0x133, 3), (0x134, 2), (0x136, 9), (0x137, 10), (0x13a, 4), (0x13b, 6), (0x13c, 5), (0x13d, 7), (0x13e, 8)])
+        } else if sequential {
+            // A, B, X, Y, LB, RB, View, Menu, L3, R3 in order; 0x8b is KEY_MENU.
+            ("sequential", &[(0x130, 0), (0x131, 1), (0x132, 2), (0x133, 3), (0x134, 9), (0x135, 10), (0x136, 4), (0x137, 6), (0x138, 7), (0x139, 8), (0x8b, 5)])
         } else {
             // Xbox controllers over Bluetooth on older firmware send View and Xbox as consumer
             // keys (KEY_BACK, KEY_HOMEPAGE).
@@ -179,6 +189,8 @@ mod layout {
                 axes.insert(left, Target::Trigger(4));
                 axes.insert(right, Target::Trigger(5));
             }
+            // On a sequential controller 0x138 and 0x139 are the stick clicks, not triggers.
+            _ if sequential => {}
             _ => {
                 let (left, right) = if sony_generic { (0x136, 0x137) } else { (0x138, 0x139) };
                 trigger_buttons.extend([(left, 4), (right, 5)]);
@@ -236,6 +248,24 @@ mod layout {
             assert_eq!((layout.buttons[&0x133], layout.buttons[&0x134], layout.buttons[&0x9e]), (2, 3, 4));
             assert_eq!(layout.axes[&ABS_RZ], Target::Stick(3));
             assert_eq!(layout.axes[&ABS_BRAKE], Target::Trigger(4));
+            assert!(layout.trigger_buttons.is_empty());
+        }
+
+        /// From a user's diagnostics report: a GuliKit ES Pro in PC mode over Bluetooth
+        /// (045e:02e0) on a 75QNED85A6C, whose buttons arrived shifted under the Xbox layout
+        /// (X and RB dead, Y as X, LB as Y, View as LB, Menu as RB).
+        #[test]
+        fn gulikit_es_pro_over_bluetooth() {
+            let keys = [0x8b, 0x130, 0x131, 0x132, 0x133, 0x134, 0x135, 0x136, 0x137, 0x138, 0x139];
+            let abs = [0, 1, 2, 3, 4, 5, 0x10, 0x11];
+            assert!(is_controller(0x045e, &keys, &abs));
+            let layout = choose(0x045e, &keys, &abs);
+            assert_eq!(layout.name, "sequential");
+            let buttons: Vec<u8> = (0x130..=0x139).map(|code| layout.buttons[&code]).collect();
+            assert_eq!(buttons, [0, 1, 2, 3, 9, 10, 4, 6, 7, 8], "A B X Y LB RB View Menu L3 R3");
+            assert_eq!(layout.buttons[&0x8b], 5, "KEY_MENU is the guide button");
+            assert_eq!((layout.axes[&ABS_RX], layout.axes[&ABS_RY]), (Target::Stick(2), Target::Stick(3)));
+            assert_eq!((layout.axes[&ABS_Z], layout.axes[&ABS_RZ]), (Target::Trigger(4), Target::Trigger(5)));
             assert!(layout.trigger_buttons.is_empty());
         }
 

@@ -253,7 +253,7 @@ fn run(core: &CoreClient, runtime: MediaRuntime, launch: &Launch, quit: &AtomicB
             eprintln!("region: {error}");
         }
     }
-    send(Progress::Status(tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube").into()));
+    send(Progress::Status(tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube", "Demande d'une place dans le cloud").into()));
     let language = game_language(&call, &launch.variant);
     call("settings.set", json!({"key": "gameLanguage", "value": language}), 10)?;
     let request = json!({
@@ -305,7 +305,7 @@ fn run(core: &CoreClient, runtime: MediaRuntime, launch: &Launch, quit: &AtomicB
     // The service closed the session itself, as when the player quits the game from its own menu.
     let mut session_over = false;
     let outcome = loop {
-        send(Progress::Status(tr!("Connecting", "Conectando").into()));
+        send(Progress::Status(tr!("Connecting", "Conectando", "Connexion").into()));
         let prepared = call("streamer.prepare", json!({"session": ready_session, "runtimeCapabilities": capabilities}), 15)?;
         send(Progress::Profile(Profile::from_context(&prepared["context"])));
         let started = engine_call(&mut engine, json!({"type": "start", "context": prepared["context"], "microphoneEnabled": false}));
@@ -339,7 +339,8 @@ fn run(core: &CoreClient, runtime: MediaRuntime, launch: &Launch, quit: &AtomicB
                                 eprintln!("background: away {BACKGROUND_RELEASE:?}, the seat is given back");
                                 break Err(tr!(
                                     "The app was away from the screen too long, so your session was closed to save your playtime.",
-                                    "La app estuvo mucho tiempo fuera de pantalla, así que se cerró tu sesión para no gastar tu tiempo de juego."
+                                    "La app estuvo mucho tiempo fuera de pantalla, así que se cerró tu sesión para no gastar tu tiempo de juego.",
+                                    "L'application est restée trop longtemps hors de l'écran, votre session a donc été fermée pour préserver votre temps de jeu."
                                 ).into());
                             }
                         }
@@ -435,13 +436,13 @@ fn take_over_existing(call: &Call<'_>, request: Value, send: &Report<'_>) -> Res
     match answer.recv().unwrap_or(Takeover::Cancel) {
         Takeover::Cancel => Ok(None),
         Takeover::Resume => {
-            send(Progress::Status(tr!("Resuming your session", "Continuando tu sesión").into()));
+            send(Progress::Status(tr!("Resuming your session", "Continuando tu sesión", "Reprise de votre session").into()));
             call("session.claim", json!({"sessionId": id}), 60).map(Some)
         }
         Takeover::Replace => {
-            send(Progress::Status(tr!("Ending the running session", "Cerrando la sesión abierta").into()));
+            send(Progress::Status(tr!("Ending the running session", "Cerrando la sesión abierta", "Fermeture de la session en cours").into()));
             call("session.stop", json!({"sessionId": id, "streamingBaseUrl": existing["streamingBaseUrl"]}), 35)?;
-            send(Progress::Status(tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube").into()));
+            send(Progress::Status(tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube", "Demande d'une place dans le cloud").into()));
             call("session.create", request, 60).map(Some)
         }
     }
@@ -464,13 +465,13 @@ fn take_over_local(call: &Call<'_>, request: Value, send: &Report<'_>) -> Result
     match answer.recv().unwrap_or(Takeover::Cancel) {
         Takeover::Cancel => Ok(None),
         Takeover::Resume => {
-            send(Progress::Status(tr!("Resuming your session", "Continuando tu sesión").into()));
+            send(Progress::Status(tr!("Resuming your session", "Continuando tu sesión", "Reprise de votre session").into()));
             call("session.poll", json!({"sessionId": id, "streamingBaseUrl": base}), 30).map(Some)
         }
         Takeover::Replace => {
-            send(Progress::Status(tr!("Ending the running session", "Cerrando la sesión abierta").into()));
+            send(Progress::Status(tr!("Ending the running session", "Cerrando la sesión abierta", "Fermeture de la session en cours").into()));
             call("session.stop", json!({"sessionId": id, "streamingBaseUrl": base}), 35)?;
-            send(Progress::Status(tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube").into()));
+            send(Progress::Status(tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube", "Demande d'une place dans le cloud").into()));
             call("session.create", request, 60).map(Some)
         }
     }
@@ -547,7 +548,7 @@ impl Seat<'_> {
                 2 | 3 if queue <= 0 && !resuming => return Ok(Some(self.session.clone())),
                 7.. => return Err(format!("The session ended (status {status}): {}", self.session["error"])),
                 _ if queue <= 0 && last_queue.is_some() => {
-                    send(Progress::Status(tr!("Preparing your game", "Preparando tu juego").into()));
+                    send(Progress::Status(tr!("Preparing your game", "Preparando tu juego", "Préparation de votre jeu").into()));
                     last_queue = None;
                 }
                 _ => {}

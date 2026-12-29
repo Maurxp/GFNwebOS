@@ -306,7 +306,7 @@ impl App {
         let library = Library::new(settings_path.with_file_name("library-view.json"));
         Self {
             painter,
-            screen: Screen::Starting(tr!("Starting", "Iniciando").into()),
+            screen: Screen::Starting(tr!("Starting", "Iniciando", "Démarrage").into()),
             menu: None,
             library,
             core: None,
@@ -376,7 +376,7 @@ impl App {
                 cancel: std::sync::mpsc::channel().0,
             }),
             "provider" => {
-                self.screen = Screen::Starting(tr!("Choose how to sign in", "Elige cómo iniciar sesión").into());
+                self.screen = Screen::Starting(tr!("Choose how to sign in", "Elige cómo iniciar sesión", "Choisissez comment vous connecter").into());
                 let names = ["Digevo", "NVIDIA", "ABYA", "au", "bro.game", "Cloud.GG", "GAME+", "GFN Korea", "GFN.AM", "rain", "StarHub"];
                 let providers = names.map(|name| ProviderChoice { idp_id: name.into(), code: name.into(), display_name: name.into() });
                 self.menu = Some(provider_menu(&providers, &[], None, false));
@@ -386,10 +386,10 @@ impl App {
             }
             "launching" => {
                 self.screen =
-                    Screen::Launching { title: "Against the Storm".into(), status: tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube").into(), queue: None };
+                    Screen::Launching { title: "Against the Storm".into(), status: tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube", "Demande d'une place dans le cloud").into(), queue: None };
             }
             "conflict" => {
-                self.screen = Screen::Launching { title: "Teardown".into(), status: tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube").into(), queue: None };
+                self.screen = Screen::Launching { title: "Teardown".into(), status: tr!("Requesting a cloud seat", "Pidiendo un lugar en la nube", "Demande d'une place dans le cloud").into(), queue: None };
                 self.menu = Some(conflict_menu("Diablo® IV", "Teardown"));
             }
             "mouse" => {
@@ -550,7 +550,7 @@ impl App {
             Some(handle) => {
                 handle.end();
                 self.menu = None;
-                self.screen = Screen::Ending(tr!("Ending your session", "Cerrando tu sesión").into());
+                self.screen = Screen::Ending(tr!("Ending your session", "Cerrando tu sesión", "Fermeture de votre session").into());
                 self.dirty = true;
             }
             None => self.exit = true,
@@ -590,7 +590,7 @@ impl App {
             account::Progress::ChooseProvider { providers, saved, problem, adding, reply } => {
                 self.provider_prompt = Some(reply);
                 self.menu = Some(provider_menu(&providers, &saved, problem.as_deref(), adding));
-                self.screen = Screen::Starting(tr!("Choose how to sign in", "Elige cómo iniciar sesión").into());
+                self.screen = Screen::Starting(tr!("Choose how to sign in", "Elige cómo iniciar sesión", "Choisissez comment vous connecter").into());
             }
             account::Progress::SignIn { code, uri, uri_complete, cancel } => {
                 self.sign_in_cancel = Some(cancel);
@@ -614,7 +614,7 @@ impl App {
                 self.plan = None;
                 self.stream_settings = self.load_settings();
                 self.library_language = lang::current();
-                self.screen = Screen::Starting(tr!("Loading your library", "Cargando tu biblioteca").into());
+                self.screen = Screen::Starting(tr!("Loading your library", "Cargando tu biblioteca", "Chargement de votre bibliothèque").into());
             }
             account::Progress::Library(mut games) => {
                 // A little over the tile, so scaling it down keeps it sharp.
@@ -627,7 +627,7 @@ impl App {
                 self.screen = Screen::Library;
             }
             account::Progress::LibraryFailed(message) => {
-                self.screen = Screen::Starting(tr!("Your library didn't load", "Tu biblioteca no cargó").into());
+                self.screen = Screen::Starting(tr!("Your library didn't load", "Tu biblioteca no cargó", "Votre bibliothèque n'a pas pu se charger").into());
                 self.library_failure = Some(message);
                 self.show_library_failure();
             }
@@ -643,12 +643,12 @@ impl App {
                 self.stream_settings = settings;
                 self.plan = plan;
             }
-            account::Progress::Notice(message) => self.menu = Some(notice_menu(tr!("Accounts", "Cuentas"), message)),
+            account::Progress::Notice(message) => self.menu = Some(notice_menu(tr!("Accounts", "Cuentas", "Comptes"), message)),
             account::Progress::Genres(names) => self.library.set_genre_names(names),
             account::Progress::Failed(message) => {
                 if !self.quitting {
                     self.screen = Screen::Fatal;
-                    self.menu = Some(Menu::problem(tr!("Something went wrong", "Algo salió mal"), &message, vec![(tr!("Exit", "Salir").into(), Action::Exit)], Action::Exit));
+                    self.menu = Some(Menu::problem(tr!("Something went wrong", "Algo salió mal", "Une erreur s'est produite"), &message, vec![(tr!("Exit", "Salir", "Quitter").into(), Action::Exit)], Action::Exit));
                 } else {
                     self.exit = true;
                 }
@@ -660,11 +660,11 @@ impl App {
     fn show_library_failure(&mut self) {
         let Some(error) = &self.library_failure else { return };
         let items = vec![
-            (tr!("Try again", "Intentar de nuevo").to_owned(), Action::RetryLibrary),
-            (tr!("Use another account", "Usar otra cuenta").to_owned(), Action::PickAccount),
+            (tr!("Try again", "Intentar de nuevo", "Réessayer").to_owned(), Action::RetryLibrary),
+            (tr!("Use another account", "Usar otra cuenta", "Utiliser un autre compte").to_owned(), Action::PickAccount),
         ];
-        let mut menu = Menu::problem(tr!("Your library didn't load", "Tu biblioteca no cargó"), error, items, Action::Exit);
-        menu.foot.0 = tr!(&[(Key::Back, "Exit")], &[(Key::Back, "Salir")]);
+        let mut menu = Menu::problem(tr!("Your library didn't load", "Tu biblioteca no cargó", "Votre bibliothèque n'a pas pu se charger"), error, items, Action::Exit);
+        menu.foot.0 = tr!(&[(Key::Back, "Exit")], &[(Key::Back, "Salir")], &[(Key::Back, "Quitter")]);
         self.menu = Some(menu);
         self.dirty = true;
     }
@@ -693,10 +693,10 @@ impl App {
                     .games
                     .iter()
                     .find(|g| g.has_id(&app_id))
-                    .map_or_else(|| tr!("Another game", "Otro juego").to_owned(), |g| g.title.clone());
+                    .map_or_else(|| tr!("Another game", "Otro juego", "Un autre jeu").to_owned(), |g| g.title.clone());
                 let wanted = match &self.screen {
                     Screen::Launching { title, .. } => title.clone(),
-                    _ => tr!("this game", "este juego").into(),
+                    _ => tr!("this game", "este juego", "ce jeu").into(),
                 };
                 self.takeover = Some(reply);
                 self.menu = Some(conflict_menu(&running, &wanted));
@@ -736,9 +736,9 @@ impl App {
                 self.video_reset = true;
                 input.release();
                 let status = if matches!(progress, Progress::Paused) {
-                    tr!("Your game kept running in the cloud. Returning to it", "Tu partida siguió en la nube. Volviendo a ella")
+                    tr!("Your game kept running in the cloud. Returning to it", "Tu partida siguió en la nube. Volviendo a ella", "Votre jeu a continué dans le cloud. Retour au jeu")
                 } else {
-                    tr!("The connection was lost. Returning to your game", "Se perdió la conexión. Volviendo a tu partida")
+                    tr!("The connection was lost. Returning to your game", "Se perdió la conexión. Volviendo a tu partida", "La connexion a été perdue. Retour à votre jeu")
                 };
                 self.screen = Screen::Launching { title: self.playing.clone(), status: status.into(), queue: None };
             }
@@ -758,7 +758,7 @@ impl App {
                 self.screen = Screen::Library;
                 let error = error.map(|message| self.slow_down_if_refused().unwrap_or(message));
                 self.menu = error.map(|message| {
-                    Menu::problem(tr!("The session ended", "La sesión terminó"), &message, vec![("OK".into(), Action::CloseMenu)], Action::CloseMenu)
+                    Menu::problem(tr!("The session ended", "La sesión terminó", "La session est terminée"), &message, vec![("OK".into(), Action::CloseMenu)], Action::CloseMenu)
                 });
             }
         }
@@ -783,7 +783,8 @@ impl App {
         Some(
             tr!(
                 "Your TV couldn't play 1440p at 120 fps, so Settings is now at 60 fps. Open the game again.",
-                "Tu TV no pudo reproducir 1440p a 120 fps, así que Configuración quedó en 60 fps. Abre el juego de nuevo."
+                "Tu TV no pudo reproducir 1440p a 120 fps, así que Configuración quedó en 60 fps. Abre el juego de nuevo.",
+                "Votre TV n'a pas pu afficher le 1440p à 120 fps, les Paramètres sont donc passés à 60 fps. Rouvrez le jeu."
             )
             .into(),
         )
@@ -810,9 +811,9 @@ impl App {
         if on != self.mouse_mode {
             self.mouse_mode = on;
             let text = if on {
-                tr!("Mouse on: stick or arrows move  ·  A or OK clicks  ·  B right click  ·  X keyboard  ·  Finish from the menu", "Ratón activado: palanca o flechas para mover  ·  A u OK: clic  ·  B: clic derecho  ·  X: teclado  ·  Se quita en el menú")
+                tr!("Mouse on: stick or arrows move  ·  A or OK clicks  ·  B right click  ·  X keyboard  ·  Finish from the menu", "Ratón activado: palanca o flechas para mover  ·  A u OK: clic  ·  B: clic derecho  ·  X: teclado  ·  Se quita en el menú", "Souris activée : stick ou flèches pour déplacer  ·  A ou OK : clic  ·  B : clic droit  ·  X : clavier  ·  À désactiver dans le menu")
             } else {
-                tr!("Mouse off: the controller plays the game again", "Ratón desactivado: el control vuelve a manejar el juego")
+                tr!("Mouse off: the controller plays the game again", "Ratón desactivado: el control vuelve a manejar el juego", "Souris désactivée : la manette contrôle à nouveau le jeu")
             };
             self.notice = Some((text.into(), Instant::now() + 2 * NOTICE_FOR));
             self.dirty = true;
@@ -824,16 +825,16 @@ impl App {
     }
 
     fn stream_menu(&self) -> Menu {
-        let stats = if self.stats_visible { tr!("Hide statistics", "Ocultar estadísticas") } else { tr!("Show statistics", "Mostrar estadísticas") };
+        let stats = if self.stats_visible { tr!("Hide statistics", "Ocultar estadísticas", "Masquer les statistiques") } else { tr!("Show statistics", "Mostrar estadísticas", "Afficher les statistiques") };
         Menu::new(
             "",
             "",
             vec![
-                (tr!("Back to the game", "Volver al juego").into(), Action::CloseMenu),
-                (if self.mouse_mode { tr!("Stop using the mouse", "Dejar de usar el ratón") } else { tr!("Use as a mouse", "Usar como ratón") }.into(), Action::ToggleMouse),
-                (tr!("Keyboard", "Teclado").into(), Action::OpenKeyboard),
+                (tr!("Back to the game", "Volver al juego", "Retour au jeu").into(), Action::CloseMenu),
+                (if self.mouse_mode { tr!("Stop using the mouse", "Dejar de usar el ratón", "Ne plus utiliser la souris") } else { tr!("Use as a mouse", "Usar como ratón", "Utiliser comme souris") }.into(), Action::ToggleMouse),
+                (tr!("Keyboard", "Teclado", "Clavier").into(), Action::OpenKeyboard),
                 (stats.into(), Action::ToggleStats),
-                (tr!("End session", "Terminar sesión").into(), Action::EndSession),
+                (tr!("End session", "Terminar sesión", "Terminer la session").into(), Action::EndSession),
             ],
             Action::CloseMenu,
         )
@@ -1148,7 +1149,7 @@ impl App {
             Action::EndSession => {
                 if let Some(handle) = &self.session {
                     handle.end();
-                    self.screen = Screen::Ending(tr!("Ending your session", "Cerrando tu sesión").into());
+                    self.screen = Screen::Ending(tr!("Ending your session", "Cerrando tu sesión", "Fermeture de votre session").into());
                 }
                 if let Some(reply) = self.takeover.take() {
                     let _ = reply.send(Takeover::Cancel);
@@ -1159,16 +1160,16 @@ impl App {
                     let _ = reply.send(choice);
                 }
                 if choice == Takeover::Cancel {
-                    self.screen = Screen::Ending(tr!("Cancelling", "Cancelando").into());
+                    self.screen = Screen::Ending(tr!("Cancelling", "Cancelando", "Annulation").into());
                 }
             }
             Action::Bluetooth(command) => self.bluetooth.send(command),
             Action::Provider(answer) => {
                 let (prompt, status) = match answer {
-                    ProviderAnswer::Pick(idp) => (ProviderPrompt::Pick(idp), tr!("Signing in", "Iniciando sesión")),
-                    ProviderAnswer::Saved(user_id) => (ProviderPrompt::Saved(user_id), tr!("Signing in", "Iniciando sesión")),
-                    ProviderAnswer::Retry => (ProviderPrompt::Retry, tr!("Loading sign-in options", "Cargando las opciones de inicio de sesión")),
-                    ProviderAnswer::Cancel => (ProviderPrompt::Cancel, tr!("Returning to your account", "Volviendo a tu cuenta")),
+                    ProviderAnswer::Pick(idp) => (ProviderPrompt::Pick(idp), tr!("Signing in", "Iniciando sesión", "Connexion")),
+                    ProviderAnswer::Saved(user_id) => (ProviderPrompt::Saved(user_id), tr!("Signing in", "Iniciando sesión", "Connexion")),
+                    ProviderAnswer::Retry => (ProviderPrompt::Retry, tr!("Loading sign-in options", "Cargando las opciones de inicio de sesión", "Chargement des options de connexion")),
+                    ProviderAnswer::Cancel => (ProviderPrompt::Cancel, tr!("Returning to your account", "Volviendo a tu cuenta", "Retour à votre compte")),
                 };
                 if let Some(reply) = self.provider_prompt.take() {
                     let _ = reply.send(prompt);
@@ -1179,7 +1180,7 @@ impl App {
                 if let Some(cancel) = self.sign_in_cancel.take() {
                     let _ = cancel.send(());
                 }
-                self.screen = Screen::Starting(tr!("Loading sign-in options", "Cargando las opciones de inicio de sesión").into());
+                self.screen = Screen::Starting(tr!("Loading sign-in options", "Cargando las opciones de inicio de sesión", "Chargement des options de connexion").into());
             }
             Action::PickAccount => self.open_profiles(),
             Action::RetryLibrary => {
@@ -1187,12 +1188,12 @@ impl App {
                     let _ = commands.send(account::Command::Retry);
                 }
                 self.library_language = lang::current();
-                self.screen = Screen::Starting(tr!("Loading your library", "Cargando tu biblioteca").into());
+                self.screen = Screen::Starting(tr!("Loading your library", "Cargando tu biblioteca", "Chargement de votre bibliothèque").into());
             }
             Action::AskSignOut => self.menu = Some(sign_out_menu(&self.user, !self.others.is_empty())),
-            Action::SignOut => self.leave_account(account::Command::SignOut, tr!("Signing out", "Cerrando sesión")),
-            Action::SwitchAccount(user_id) => self.leave_account(account::Command::Switch(user_id), tr!("Switching accounts", "Cambiando de cuenta")),
-            Action::AddAccount => self.leave_account(account::Command::Add, tr!("Loading sign-in options", "Cargando las opciones de inicio de sesión")),
+            Action::SignOut => self.leave_account(account::Command::SignOut, tr!("Signing out", "Cerrando sesión", "Déconnexion")),
+            Action::SwitchAccount(user_id) => self.leave_account(account::Command::Switch(user_id), tr!("Switching accounts", "Cambiando de cuenta", "Changement de compte")),
+            Action::AddAccount => self.leave_account(account::Command::Add, tr!("Loading sign-in options", "Cargando las opciones de inicio de sesión", "Chargement des options de connexion")),
             Action::Exit => self.request_quit(),
         }
     }
@@ -1221,8 +1222,8 @@ impl App {
     fn launch(&mut self, game: &Game) {
         let (Some(core), Some(variant)) = (self.core.clone(), game.launch_variant()) else {
             self.menu = Some(Menu::new(
-                tr!("Can't start this game", "No se puede iniciar este juego"),
-                tr!("GeForce NOW lists no playable store version of it.", "GeForce NOW no ofrece ninguna versión jugable en las tiendas."),
+                tr!("Can't start this game", "No se puede iniciar este juego", "Impossible de lancer ce jeu"),
+                tr!("GeForce NOW lists no playable store version of it.", "GeForce NOW no ofrece ninguna versión jugable en las tiendas.", "GeForce NOW ne propose aucune version jouable de ce jeu dans les boutiques."),
                 vec![("OK".into(), Action::CloseMenu)],
                 Action::CloseMenu,
             ));
@@ -1246,7 +1247,7 @@ impl App {
         println!("launching {} ({} variant {})", game.title, variant.store, variant.id);
         self.session = Some(session::start(core, self.runtime.clone(), launch, self.updates.clone()));
         self.playing = game.title.clone();
-        self.screen = Screen::Launching { title: game.title.clone(), status: tr!("Starting", "Iniciando").into(), queue: None };
+        self.screen = Screen::Launching { title: game.title.clone(), status: tr!("Starting", "Iniciando", "Démarrage").into(), queue: None };
     }
 
     /// The signed-in provider's `idpId`.
@@ -1446,21 +1447,21 @@ impl App {
                 }
                 let (code, uri) = (code.clone(), uri.clone());
                 brand(p, window);
-                p.text(window, tr!("Sign in to GeForce NOW", "Inicia sesión en GeForce NOW"), 240.0, 260.0, 56.0, TEXT, true, Align::Left);
-                p.text(window, tr!("1. On your phone or computer, go to", "1. En tu celular o computadora, entra a"), 240.0, 380.0, 32.0, DIM, false, Align::Left);
+                p.text(window, tr!("Sign in to GeForce NOW", "Inicia sesión en GeForce NOW", "Connectez-vous à GeForce NOW"), 240.0, 260.0, 56.0, TEXT, true, Align::Left);
+                p.text(window, tr!("1. On your phone or computer, go to", "1. En tu celular o computadora, entra a", "1. Sur votre téléphone ou votre ordinateur, allez sur"), 240.0, 380.0, 32.0, DIM, false, Align::Left);
                 p.text(window, &uri, 240.0, 430.0, 40.0, TEXT, true, Align::Left);
-                p.text(window, tr!("2. Enter this code", "2. Escribe este código"), 240.0, 530.0, 32.0, DIM, false, Align::Left);
+                p.text(window, tr!("2. Enter this code", "2. Escribe este código", "2. Saisissez ce code"), 240.0, 530.0, 32.0, DIM, false, Align::Left);
                 let box_w = p.text_width(&code, 72.0, true) + 96.0;
                 p.round_rect(window, Rect::new(240.0, 590.0, box_w, 130.0), 16.0, PANEL);
                 p.text(window, &code, 240.0 + box_w / 2.0, 610.0, 72.0, ACCENT, true, Align::Center);
-                p.text(window, tr!("Or scan the code with your phone.", "O escanea el código con tu celular."), 240.0, 790.0, 28.0, DIM, false, Align::Left);
+                p.text(window, tr!("Or scan the code with your phone.", "O escanea el código con tu celular.", "Ou scannez le code avec votre téléphone."), 240.0, 790.0, 28.0, DIM, false, Align::Left);
                 let qr_rect = Rect::new(1220.0, 260.0, 460.0, 460.0);
                 p.round_rect(window, qr_rect.inset(-16.0), 20.0, [255, 255, 255, 255]);
                 if let Some(texture) = texture.as_ref() {
                     p.image(window, texture, qr_rect, 255);
                 }
                 spinner(p, window, 1450.0, 830.0, t);
-                p.text(window, tr!("Waiting for you to sign in", "Esperando que inicies sesión"), 1450.0, 880.0, 26.0, DIM, false, Align::Center);
+                p.text(window, tr!("Waiting for you to sign in", "Esperando que inicies sesión", "En attente de votre connexion"), 1450.0, 880.0, 26.0, DIM, false, Align::Center);
             }
             Screen::Library => self.draw_library(window),
             Screen::Controllers => self.draw_controllers(window),
@@ -1472,33 +1473,33 @@ impl App {
                 spinner(p, window, CANVAS_W / 2.0, 520.0, t);
                 match queue {
                     Some(position) => {
-                        p.text(window, &trf!("You're number {position} in the queue", "Eres el número {position} en la fila"), CANVAS_W / 2.0, 610.0, 40.0, ACCENT, true, Align::Center);
-                        p.text(window, tr!("Your game starts automatically when a seat is free.", "Tu juego inicia solo cuando haya un lugar libre."), CANVAS_W / 2.0, 670.0, 28.0, DIM, false, Align::Center);
+                        p.text(window, &trf!("You're number {position} in the queue", "Eres el número {position} en la fila", "Vous êtes n° {position} dans la file d'attente"), CANVAS_W / 2.0, 610.0, 40.0, ACCENT, true, Align::Center);
+                        p.text(window, tr!("Your game starts automatically when a seat is free.", "Tu juego inicia solo cuando haya un lugar libre.", "Votre jeu démarrera automatiquement dès qu'une place se libérera."), CANVAS_W / 2.0, 670.0, 28.0, DIM, false, Align::Center);
                     }
                     None => p.text(window, &status, CANVAS_W / 2.0, 610.0, 34.0, DIM, false, Align::Center),
                 }
-                footer(p, window, tr!(&[(Key::Back, "Cancel")], &[(Key::Back, "Cancelar")]));
+                footer(p, window, tr!(&[(Key::Back, "Cancel")], &[(Key::Back, "Cancelar")], &[(Key::Back, "Annuler")]));
             }
             Screen::Streaming { first_frame, hint_until } => {
                 let (first_frame, hint) = (*first_frame, Instant::now() < *hint_until);
                 if !first_frame {
-                    p.text(window, tr!("Starting the stream", "Iniciando la transmisión"), CANVAS_W / 2.0, 600.0, 34.0, DIM, false, Align::Center);
+                    p.text(window, tr!("Starting the stream", "Iniciando la transmisión", "Démarrage du flux"), CANVAS_W / 2.0, 600.0, 34.0, DIM, false, Align::Center);
                 }
                 let notice = self.notice.as_ref().filter(|(_, until)| Instant::now() < *until).map(|(text, _)| text.as_str());
                 let keyboard = self.keyboard.is_some().then_some(if TV {
-                    tr!("Typing goes to the game  ·  Back closes the keyboard", "Lo que escribas va al juego  ·  Atrás cierra el teclado")
+                    tr!("Typing goes to the game  ·  Back closes the keyboard", "Lo que escribas va al juego  ·  Atrás cierra el teclado", "La saisie va au jeu  ·  Retour ferme le clavier")
                 } else {
-                    tr!("Typing goes to the game  ·  Esc to stop", "Lo que escribas va al juego  ·  Esc para terminar")
+                    tr!("Typing goes to the game  ·  Esc to stop", "Lo que escribas va al juego  ·  Esc para terminar", "La saisie va au jeu  ·  Esc pour arrêter")
                 });
                 let hint = if let Some(text) = notice.or(keyboard) {
                     Some(text)
                 } else if !TV && !captured && self.menu.is_none() {
-                    Some(tr!("Click the picture to play  ·  Esc for the menu", "Haz clic en la imagen para jugar  ·  Esc para el menú"))
+                    Some(tr!("Click the picture to play  ·  Esc for the menu", "Haz clic en la imagen para jugar  ·  Esc para el menú", "Cliquez sur l'image pour jouer  ·  Esc pour le menu"))
                 } else if hint && self.menu.is_none() {
                     Some(if TV {
                         stream_hint()
                     } else {
-                        tr!("Ctrl+Alt gives you the mouse back  ·  F3 for statistics", "Ctrl+Alt libera el ratón  ·  F3 para estadísticas")
+                        tr!("Ctrl+Alt gives you the mouse back  ·  F3 for statistics", "Ctrl+Alt libera el ratón  ·  F3 para estadísticas", "Ctrl+Alt vous rend la souris  ·  F3 pour les statistiques")
                     })
                 } else {
                     None
@@ -1629,7 +1630,7 @@ impl App {
         } else if !shown && keyboard.opened.elapsed() > KEYBOARD_APPEARS_WITHIN {
             println!("keyboard: did not appear (window focus={})", window.has_input_focus());
             self.close_keyboard();
-            self.notice = Some((tr!("The TV's keyboard didn't open", "El teclado de la TV no se abrió").into(), Instant::now() + NOTICE_FOR));
+            self.notice = Some((tr!("The TV's keyboard didn't open", "El teclado de la TV no se abrió", "Le clavier de la TV ne s'est pas ouvert").into(), Instant::now() + NOTICE_FOR));
         }
     }
 }
@@ -1696,14 +1697,14 @@ impl App {
             return;
         }
         let first = match device.status {
-            Status::Connected => (tr!("Disconnect", "Desconectar").to_owned(), Action::Bluetooth(Command::Disconnect(address.clone()))),
-            Status::Paired | Status::Failed(_) => (tr!("Connect", "Conectar").to_owned(), Action::Bluetooth(Command::Connect(address.clone()))),
+            Status::Connected => (tr!("Disconnect", "Desconectar", "Déconnecter").to_owned(), Action::Bluetooth(Command::Disconnect(address.clone()))),
+            Status::Paired | Status::Failed(_) => (tr!("Connect", "Conectar", "Connecter").to_owned(), Action::Bluetooth(Command::Connect(address.clone()))),
             _ => return,
         };
         self.menu = Some(Menu::new(
             device.name,
             "",
-            vec![first, (tr!("Forget", "Olvidar").into(), Action::Bluetooth(Command::Forget(address))), (tr!("Cancel", "Cancelar").into(), Action::CloseMenu)],
+            vec![first, (tr!("Forget", "Olvidar", "Oublier").into(), Action::Bluetooth(Command::Forget(address))), (tr!("Cancel", "Cancelar", "Annuler").into(), Action::CloseMenu)],
             Action::CloseMenu,
         ));
     }
@@ -1726,9 +1727,9 @@ impl App {
             }
             *y += 24.0;
         };
-        section(&mut rows, &mut labels, &mut y, tr!("Your controllers", "Tus controles"), &snapshot.paired, tr!("None paired yet", "Ninguno emparejado todavía"));
-        let empty = if snapshot.searching { tr!("Looking for devices in pairing mode…", "Buscando dispositivos en modo de emparejamiento…") } else { tr!("Nothing found", "No se encontró nada") };
-        section(&mut rows, &mut labels, &mut y, tr!("Nearby", "Cercanos"), &snapshot.nearby, empty);
+        section(&mut rows, &mut labels, &mut y, tr!("Your controllers", "Tus controles", "Vos manettes"), &snapshot.paired, tr!("None paired yet", "Ninguno emparejado todavía", "Aucune appairée pour le moment"));
+        let empty = if snapshot.searching { tr!("Looking for devices in pairing mode…", "Buscando dispositivos en modo de emparejamiento…", "Recherche d'appareils en mode appairage…") } else { tr!("Nothing found", "No se encontró nada", "Aucun appareil trouvé") };
+        section(&mut rows, &mut labels, &mut y, tr!("Nearby", "Cercanos", "À proximité"), &snapshot.nearby, empty);
         if !snapshot.searching && snapshot.unavailable.is_none() {
             rows.push(Row { rect: Rect::new(LIST_X, y, 360.0, 68.0), item: Item::Search });
         }
@@ -1754,18 +1755,18 @@ impl App {
         let focus = self.controllers_focus.min(rows.len().saturating_sub(1));
         let snapshot = self.controllers.clone();
         let p = &mut self.painter;
-        p.text(window, tr!("Controllers", "Controles"), MARGIN, 64.0, 48.0, TEXT, true, Align::Left);
-        footer(p, window, tr!(&[(Key::Ok, "Select"), (Key::Back, "Exit")], &[(Key::Ok, "Elegir"), (Key::Back, "Salir")]));
+        p.text(window, tr!("Controllers", "Controles", "Manettes"), MARGIN, 64.0, 48.0, TEXT, true, Align::Left);
+        footer(p, window, tr!(&[(Key::Ok, "Select"), (Key::Back, "Exit")], &[(Key::Ok, "Elegir"), (Key::Back, "Salir")], &[(Key::Ok, "Choisir"), (Key::Back, "Quitter")]));
 
         let mut y = LIST_TOP;
-        p.text(window, tr!("Pair a controller", "Emparejar un control"), MARGIN, y, 36.0, TEXT, true, Align::Left);
+        p.text(window, tr!("Pair a controller", "Emparejar un control", "Appairer une manette"), MARGIN, y, 36.0, TEXT, true, Align::Left);
         y += 70.0;
         for step in [
-            tr!("1. Put the controller in pairing mode.", "1. Pon el control en modo de emparejamiento."),
-            tr!("Xbox: hold the pair button on top until the logo flashes fast.", "Xbox: mantén el botón de emparejar, arriba, hasta que el logo parpadee rápido."),
-            tr!("PlayStation: hold Share (Create) and PS until the light flashes.", "PlayStation: mantén Share (Create) y PS hasta que la luz parpadee."),
-            tr!("8BitDo, Switch Pro: hold the pair button.", "8BitDo, Switch Pro: mantén el botón de emparejar."),
-            tr!("2. Pick it under Nearby when it shows up.", "2. Elígelo en Cercanos cuando aparezca."),
+            tr!("1. Put the controller in pairing mode.", "1. Pon el control en modo de emparejamiento.", "1. Mettez la manette en mode appairage."),
+            tr!("Xbox: hold the pair button on top until the logo flashes fast.", "Xbox: mantén el botón de emparejar, arriba, hasta que el logo parpadee rápido.", "Xbox : maintenez le bouton d'appairage, sur le dessus, jusqu'à ce que le logo clignote rapidement."),
+            tr!("PlayStation: hold Share (Create) and PS until the light flashes.", "PlayStation: mantén Share (Create) y PS hasta que la luz parpadee.", "PlayStation : maintenez Share (Create) et PS jusqu'à ce que le voyant clignote."),
+            tr!("8BitDo, Switch Pro: hold the pair button.", "8BitDo, Switch Pro: mantén el botón de emparejar.", "8BitDo, Switch Pro : maintenez le bouton d'appairage."),
+            tr!("2. Pick it under Nearby when it shows up.", "2. Elígelo en Cercanos cuando aparezca.", "2. Sélectionnez-la dans À proximité quand elle apparaît."),
         ] {
             let indent = if step.as_bytes().get(1) == Some(&b'.') { 0.0 } else { 32.0 };
             let color = if indent == 0.0 { TEXT } else { DIM };
@@ -1773,11 +1774,11 @@ impl App {
         }
         if let Some(reason) = &snapshot.unavailable {
             y += 30.0;
-            p.paragraph(window, &trf!("Bluetooth isn't available: {reason}", "Bluetooth no está disponible: {reason}"), Rect::new(MARGIN, y, 600.0, 300.0), 28.0, WARN, Align::Left);
+            p.paragraph(window, &trf!("Bluetooth isn't available: {reason}", "Bluetooth no está disponible: {reason}", "Bluetooth indisponible : {reason}"), Rect::new(MARGIN, y, 600.0, 300.0), 28.0, WARN, Align::Left);
         } else if snapshot.searching {
             y += 40.0;
             spinner(p, window, MARGIN + 30.0, y + 16.0, t);
-            p.text(window, tr!("Searching", "Buscando"), MARGIN + 80.0, y, 30.0, DIM, false, Align::Left);
+            p.text(window, tr!("Searching", "Buscando", "Recherche"), MARGIN + 80.0, y, 30.0, DIM, false, Align::Left);
         }
 
         let clip = p.area(Rect::new(LIST_X - 16.0, LIST_TOP - 16.0, LIST_W + 32.0, LIST_BOTTOM - LIST_TOP + 32.0));
@@ -1795,7 +1796,7 @@ impl App {
                 Item::Search => {
                     p.round_rect(window, row.rect, 14.0, if focused { ACCENT } else { BUTTON });
                     let color = if focused { ON_ACCENT } else { TEXT };
-                    p.text(window, tr!("Search again", "Buscar de nuevo"), row.rect.x + row.rect.w / 2.0, row.rect.y + 15.0, 30.0, color, true, Align::Center);
+                    p.text(window, tr!("Search again", "Buscar de nuevo", "Relancer la recherche"), row.rect.x + row.rect.w / 2.0, row.rect.y + 15.0, 30.0, color, true, Align::Center);
                 }
                 Item::Device(device) => {
                     p.round_rect(window, row.rect, 14.0, if focused { BUTTON } else { PANEL });
@@ -1803,12 +1804,12 @@ impl App {
                     let name_color = if device.controller { TEXT } else { DIM };
                     p.text(window, &name, row.rect.x + 32.0, row.rect.y + 10.0, 30.0, name_color, true, Align::Left);
                     let (status, color) = match &device.status {
-                        Status::Connected => (tr!("Connected", "Conectado").to_owned(), ACCENT),
-                        Status::Paired => (tr!("Not connected. Turn it on, or select to connect.", "Desconectado. Enciéndelo, o elígelo para conectar.").to_owned(), DIM),
-                        Status::Nearby => (tr!("Select to pair", "Elígelo para emparejar").to_owned(), DIM),
-                        Status::Pairing => (tr!("Pairing…", "Emparejando…").to_owned(), TEXT),
-                        Status::Connecting => (tr!("Connecting…", "Conectando…").to_owned(), TEXT),
-                        Status::Disconnecting => (tr!("Disconnecting…", "Desconectando…").to_owned(), TEXT),
+                        Status::Connected => (tr!("Connected", "Conectado", "Connectée").to_owned(), ACCENT),
+                        Status::Paired => (tr!("Not connected. Turn it on, or select to connect.", "Desconectado. Enciéndelo, o elígelo para conectar.", "Non connectée. Allumez-la, ou sélectionnez-la pour la connecter.").to_owned(), DIM),
+                        Status::Nearby => (tr!("Select to pair", "Elígelo para emparejar", "Sélectionnez pour appairer").to_owned(), DIM),
+                        Status::Pairing => (tr!("Pairing…", "Emparejando…", "Appairage…").to_owned(), TEXT),
+                        Status::Connecting => (tr!("Connecting…", "Conectando…", "Connexion…").to_owned(), TEXT),
+                        Status::Disconnecting => (tr!("Disconnecting…", "Desconectando…", "Déconnexion…").to_owned(), TEXT),
                         Status::Failed(message) => (message.clone(), WARN),
                     };
                     let status = p.fit(&status, 24.0, false, row.rect.w - 64.0);
@@ -1854,40 +1855,40 @@ impl SettingRow {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Diagnostics => tr!("Diagnostics", "Diagnóstico"),
+            Self::Diagnostics => tr!("Diagnostics", "Diagnóstico", "Diagnostic"),
             // In both, for someone who landed in the one they cannot read.
-            Self::Language => tr!("Language  ·  Idioma", "Idioma  ·  Language"),
-            Self::Resolution => tr!("Resolution", "Resolución"),
-            Self::FrameRate => tr!("Frame rate", "Cuadros por segundo"),
-            Self::Bitrate => tr!("Maximum bitrate", "Bitrate máximo"),
-            Self::Codec => tr!("Video codec", "Códec de video"),
+            Self::Language => tr!("Language  ·  Idioma  ·  Langue", "Idioma  ·  Language  ·  Langue", "Langue  ·  Language  ·  Idioma"),
+            Self::Resolution => tr!("Resolution", "Resolución", "Résolution"),
+            Self::FrameRate => tr!("Frame rate", "Cuadros por segundo", "Fréquence d'images"),
+            Self::Bitrate => tr!("Maximum bitrate", "Bitrate máximo", "Débit maximal"),
+            Self::Codec => tr!("Video codec", "Códec de video", "Codec vidéo"),
             Self::Hdr => "HDR",
-            Self::Player => tr!("Video player", "Reproductor de video"),
-            Self::Region => tr!("Server region", "Región del servidor"),
-            Self::Launcher => tr!("Steam opens in", "Steam se abre en"),
-            Self::TvGameMode => tr!("TV Game mode while playing", "Modo Juego de la TV al jugar"),
-            Self::Vibration => tr!("Controller vibration", "Vibración del mando"),
-            Self::VibrationTest => tr!("Try the vibration", "Probar la vibración"),
-            Self::Buttons => tr!("Buttons shown", "Botones en pantalla"),
+            Self::Player => tr!("Video player", "Reproductor de video", "Lecteur vidéo"),
+            Self::Region => tr!("Server region", "Región del servidor", "Région du serveur"),
+            Self::Launcher => tr!("Steam opens in", "Steam se abre en", "Steam s'ouvre en"),
+            Self::TvGameMode => tr!("TV Game mode while playing", "Modo Juego de la TV al jugar", "Mode Jeu de la TV pendant le jeu"),
+            Self::Vibration => tr!("Controller vibration", "Vibración del mando", "Vibration de la manette"),
+            Self::VibrationTest => tr!("Try the vibration", "Probar la vibración", "Tester la vibration"),
+            Self::Buttons => tr!("Buttons shown", "Botones en pantalla", "Boutons affichés"),
         }
     }
 
     fn help(self) -> &'static str {
         match self {
-            Self::Diagnostics => tr!("Makes a report of the app's last runs, your TV and your settings, to send to the developer if something goes wrong. Your phone downloads it with a QR code.", "Crea un informe de las últimas ejecuciones de la app, tu TV y tus ajustes, para enviarlo al desarrollador si algo falla. Tu celular lo descarga con un código QR."),
-            Self::Language => tr!("Language of the app and your games.", "Idioma de la app y de tus juegos."),
-            Self::Resolution => tr!("The picture size the server streams. 1440p and 4K need a membership that includes them; otherwise the server picks the closest size it allows. 4K also needs H.265 or AV1.", "El tamaño de imagen que envía el servidor. 1440p y 4K requieren una membresía que los incluya; si no, el servidor usa el más cercano que permita. 4K necesita además H.265 o AV1."),
-            Self::FrameRate => tr!("Frames per second. 120 fps shows the picture sooner, even on a 60 Hz TV. Only what your TV can play at this resolution is offered; the membership and the game can lower it.", "La fluidez de la imagen. 120 fps muestra la imagen antes, incluso en una TV de 60 Hz. Solo se ofrece lo que tu TV puede reproducir en esta resolución; la membresía y el juego pueden bajarlo."),
-            Self::Bitrate => tr!("The most data the stream may use. Higher is sharper but needs a steadier network; on weak Wi-Fi, 20 Mbps or less avoids stutter.", "El máximo de datos que puede usar la transmisión. Más alto se ve más nítido, pero necesita una red más estable; con Wi-Fi débil, 20 Mbps o menos evita tirones."),
-            Self::Codec => tr!("H.265 responds fastest on LG TVs and is the only one with HDR: the TV shows each picture about 50 ms after it arrives, against about 130 with H.264, which goes up to 1440p. AV1 is sharper at the same bitrate, where the TV decodes it. If a stream does not start, choose another.", "H.265 responde más rápido en las TV LG y es el único con HDR: la TV muestra cada imagen unos 50 ms después de recibirla, contra unos 130 con H.264, que llega hasta 1440p. AV1 se ve más nítido con el mismo bitrate, si la TV lo admite. Si un juego no inicia, prueba con otro."),
-            Self::Hdr => tr!("Streams HDR10 when the game and your membership support it, and needs H.265 (turning it on selects it). Experimental on this TV.", "Transmite en HDR10 cuando el juego y tu membresía lo admiten. Necesita H.265 (al activarlo se elige solo). Experimental en esta TV."),
-            Self::Player => tr!("Starfish is the TV's media player. NDL feeds the decoder directly and may respond faster, but plays only H.264 without HDR (choosing it selects H.264). Experimental.", "Starfish es el reproductor de la TV. NDL usa el decodificador directamente y puede responder más rápido, pero solo admite H.264 sin HDR (al elegirlo se selecciona H.264). Experimental."),
-            Self::Region => tr!("The data centre to play from, kept for each provider. Automatic lets the service choose. Each region shows its ping from this TV.", "El centro de datos desde donde juegas, guardado por proveedor. En Automática elige el servicio. Cada región muestra su ping desde esta TV."),
-            Self::Launcher => tr!("Big Picture can be used with a controller. Desktop is the normal Steam window, for a mouse and keyboard.", "Big Picture se maneja con un control. Escritorio es la ventana normal de Steam, para ratón y teclado."),
-            Self::Vibration => tr!("Lets games vibrate your controller. Works with Xbox-type controllers on a USB cable and, on webOS 26, PlayStation-type ones over Bluetooth.", "Deja que los juegos hagan vibrar tu mando. Funciona con mandos tipo Xbox por cable USB y, en webOS 26, con los tipo PlayStation por Bluetooth."),
-            Self::VibrationTest => tr!("Both motors of each connected controller run for half a second.", "Los dos motores de cada mando conectado vibran medio segundo."),
-            Self::Buttons => tr!("Which buttons the hints at the bottom of the screen show. Automatic follows the controller or remote you used last; choose one if your controller presents itself as another kind.", "Qué botones muestran las ayudas al pie de la pantalla. Automático sigue al mando o control que usaste por última vez; elige uno si tu mando se presenta como de otro tipo."),
-            Self::TvGameMode => tr!("Less delay: the TV skips its picture processing while you play, in SDR and HDR. Your picture modes come back when the game ends.", "Menos retardo: la TV se salta su procesado de imagen mientras juegas, en SDR y en HDR. Tus modos de imagen vuelven al terminar el juego."),
+            Self::Diagnostics => tr!("Makes a report of the app's last runs, your TV and your settings, to send to the developer if something goes wrong. Your phone downloads it with a QR code.", "Crea un informe de las últimas ejecuciones de la app, tu TV y tus ajustes, para enviarlo al desarrollador si algo falla. Tu celular lo descarga con un código QR.", "Crée un rapport des derniers lancements de l'application, de votre TV et de vos paramètres, à envoyer au développeur en cas de problème. Votre téléphone le télécharge via un QR code."),
+            Self::Language => tr!("Language of the app and your games.", "Idioma de la app y de tus juegos.", "Langue de l'application et de vos jeux."),
+            Self::Resolution => tr!("The picture size the server streams. 1440p and 4K need a membership that includes them; otherwise the server picks the closest size it allows. 4K also needs H.265 or AV1.", "El tamaño de imagen que envía el servidor. 1440p y 4K requieren una membresía que los incluya; si no, el servidor usa el más cercano que permita. 4K necesita además H.265 o AV1.", "La taille d'image diffusée par le serveur. Le 1440p et la 4K exigent un abonnement qui les inclut ; sinon, le serveur choisit la taille autorisée la plus proche. La 4K exige aussi H.265 ou AV1."),
+            Self::FrameRate => tr!("Frames per second. 120 fps shows the picture sooner, even on a 60 Hz TV. Only what your TV can play at this resolution is offered; the membership and the game can lower it.", "La fluidez de la imagen. 120 fps muestra la imagen antes, incluso en una TV de 60 Hz. Solo se ofrece lo que tu TV puede reproducir en esta resolución; la membresía y el juego pueden bajarlo.", "Images par seconde. 120 fps affiche l'image plus tôt, même sur une TV 60 Hz. Seules les fréquences que votre TV peut afficher à cette résolution sont proposées ; l'abonnement et le jeu peuvent la réduire."),
+            Self::Bitrate => tr!("The most data the stream may use. Higher is sharper but needs a steadier network; on weak Wi-Fi, 20 Mbps or less avoids stutter.", "El máximo de datos que puede usar la transmisión. Más alto se ve más nítido, pero necesita una red más estable; con Wi-Fi débil, 20 Mbps o menos evita tirones.", "La quantité maximale de données que le flux peut utiliser. Plus elle est élevée, plus l'image est nette, mais il faut un réseau plus stable ; avec un Wi-Fi faible, 20 Mbps ou moins évite les saccades."),
+            Self::Codec => tr!("H.265 responds fastest on LG TVs and is the only one with HDR: the TV shows each picture about 50 ms after it arrives, against about 130 with H.264, which goes up to 1440p. AV1 is sharper at the same bitrate, where the TV decodes it. If a stream does not start, choose another.", "H.265 responde más rápido en las TV LG y es el único con HDR: la TV muestra cada imagen unos 50 ms después de recibirla, contra unos 130 con H.264, que llega hasta 1440p. AV1 se ve más nítido con el mismo bitrate, si la TV lo admite. Si un juego no inicia, prueba con otro.", "H.265 réagit le plus vite sur les TV LG et c'est le seul avec HDR : la TV affiche chaque image environ 50 ms après son arrivée, contre environ 130 avec H.264, qui va jusqu'au 1440p. AV1 est plus net à débit égal, là où la TV le décode. Si un flux ne démarre pas, choisissez-en un autre."),
+            Self::Hdr => tr!("Streams HDR10 when the game and your membership support it, and needs H.265 (turning it on selects it). Experimental on this TV.", "Transmite en HDR10 cuando el juego y tu membresía lo admiten. Necesita H.265 (al activarlo se elige solo). Experimental en esta TV.", "Diffuse en HDR10 quand le jeu et votre abonnement le prennent en charge, et exige H.265 (l'activer le sélectionne). Expérimental sur cette TV."),
+            Self::Player => tr!("Starfish is the TV's media player. NDL feeds the decoder directly and may respond faster, but plays only H.264 without HDR (choosing it selects H.264). Experimental.", "Starfish es el reproductor de la TV. NDL usa el decodificador directamente y puede responder más rápido, pero solo admite H.264 sin HDR (al elegirlo se selecciona H.264). Experimental.", "Starfish est le lecteur multimédia de la TV. NDL alimente directement le décodeur et peut réagir plus vite, mais ne lit que le H.264 sans HDR (le choisir sélectionne H.264). Expérimental."),
+            Self::Region => tr!("The data centre to play from, kept for each provider. Automatic lets the service choose. Each region shows its ping from this TV.", "El centro de datos desde donde juegas, guardado por proveedor. En Automática elige el servicio. Cada región muestra su ping desde esta TV.", "Le centre de données depuis lequel jouer, conservé pour chaque fournisseur. Automatique laisse le service choisir. Chaque région affiche son ping depuis cette TV."),
+            Self::Launcher => tr!("Big Picture can be used with a controller. Desktop is the normal Steam window, for a mouse and keyboard.", "Big Picture se maneja con un control. Escritorio es la ventana normal de Steam, para ratón y teclado.", "Big Picture s'utilise à la manette. Bureau est la fenêtre Steam normale, pour souris et clavier."),
+            Self::Vibration => tr!("Lets games vibrate your controller. Works with Xbox-type controllers on a USB cable and, on webOS 26, PlayStation-type ones over Bluetooth.", "Deja que los juegos hagan vibrar tu mando. Funciona con mandos tipo Xbox por cable USB y, en webOS 26, con los tipo PlayStation por Bluetooth.", "Permet aux jeux de faire vibrer votre manette. Fonctionne avec les manettes de type Xbox par câble USB et, sous webOS 26, celles de type PlayStation en Bluetooth."),
+            Self::VibrationTest => tr!("Both motors of each connected controller run for half a second.", "Los dos motores de cada mando conectado vibran medio segundo.", "Les deux moteurs de chaque manette connectée tournent pendant une demi-seconde."),
+            Self::Buttons => tr!("Which buttons the hints at the bottom of the screen show. Automatic follows the controller or remote you used last; choose one if your controller presents itself as another kind.", "Qué botones muestran las ayudas al pie de la pantalla. Automático sigue al mando o control que usaste por última vez; elige uno si tu mando se presenta como de otro tipo.", "Les boutons affichés par les aides en bas de l'écran. Automatique suit la manette ou la télécommande utilisée en dernier ; choisissez-en un si votre manette se présente comme un autre type."),
+            Self::TvGameMode => tr!("Less delay: the TV skips its picture processing while you play, in SDR and HDR. Your picture modes come back when the game ends.", "Menos retardo: la TV se salta su procesado de imagen mientras juegas, en SDR y en HDR. Tus modos de imagen vuelven al terminar el juego.", "Moins de retard : la TV saute son traitement d'image pendant que vous jouez, en SDR comme en HDR. Vos modes d'image reviennent à la fin du jeu."),
         }
     }
 }
@@ -1906,10 +1907,10 @@ impl SettingsTab {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Picture => tr!("Picture", "Imagen"),
-            Self::Play => tr!("Play", "Juego"),
-            Self::General => "General",
-            Self::Account => tr!("My account", "Mi cuenta"),
+            Self::Picture => tr!("Picture", "Imagen", "Image"),
+            Self::Play => tr!("Play", "Juego", "Jeu"),
+            Self::General => tr!("General", "General", "Général"),
+            Self::Account => tr!("My account", "Mi cuenta", "Mon compte"),
         }
     }
 
@@ -1956,8 +1957,8 @@ fn vibration_note(vibrates: impl Iterator<Item = bool>) -> Option<&'static str> 
     }
     match (connected, able) {
         (_, 1..) => None,
-        (0, _) => Some(tr!("No controller is connected.", "No hay ningún mando conectado.")),
-        _ => Some(tr!("This TV can't make the connected controller vibrate.", "Esta TV no puede hacer vibrar el mando conectado.")),
+        (0, _) => Some(tr!("No controller is connected.", "No hay ningún mando conectado.", "Aucune manette n'est connectée.")),
+        _ => Some(tr!("This TV can't make the connected controller vibrate.", "Esta TV no puede hacer vibrar el mando conectado.", "Cette TV ne peut pas faire vibrer la manette connectée.")),
     }
 }
 
@@ -2008,7 +2009,7 @@ fn best_pictures(sizes: &[settings::PlanSize]) -> String {
         let Some((width, height)) = resolution.split_once('x').and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))) else { continue };
         let fps = sizes.iter().filter(|s| s.width >= width && s.height >= height).map(|s| s.fps).max().unwrap_or(0);
         if fps > most {
-            best.push(trf!("{label} at {fps} fps", "{label} a {fps} fps"));
+            best.push(trf!("{label} at {fps} fps", "{label} a {fps} fps", "{label} à {fps} fps"));
             most = fps;
         }
     }
@@ -2042,39 +2043,39 @@ impl App {
         }
         let region = account::lowest_ping(&self.regions)?;
         let ms = region.ping_ms?;
-        Some(trf!("Lowest ping now: {} · {} ms.", "Menor ping ahora: {} · {} ms.", region.name, ms))
+        Some(trf!("Lowest ping now: {} · {} ms.", "Menor ping ahora: {} · {} ms.", "Ping le plus bas actuellement : {} · {} ms.", region.name, ms))
     }
 
     fn account_lines(&self) -> Vec<(&'static str, String)> {
         let mut lines = Vec::new();
         if !self.user.is_empty() {
-            lines.push((tr!("Account", "Cuenta"), self.user.clone()));
+            lines.push((tr!("Account", "Cuenta", "Compte"), self.user.clone()));
         }
         if !self.provider.is_empty() {
-            lines.push((tr!("Signed in through", "Sesión iniciada con"), self.provider.clone()));
+            lines.push((tr!("Signed in through", "Sesión iniciada con", "Connexion via"), self.provider.clone()));
         }
         let Some(plan) = &self.plan else {
-            lines.push((tr!("Membership", "Membresía"), tr!("Not known yet", "Aún no se conoce").to_owned()));
+            lines.push((tr!("Membership", "Membresía", "Abonnement"), tr!("Not known yet", "Aún no se conoce", "Pas encore connu").to_owned()));
             return lines;
         };
-        lines.push((tr!("Membership", "Membresía"), plan.tier_name()));
+        lines.push((tr!("Membership", "Membresía", "Abonnement"), plan.tier_name()));
         match (plan.unlimited, plan.hours) {
-            (true, _) => lines.push((tr!("Play time", "Tiempo de juego"), tr!("Unlimited", "Ilimitado").to_owned())),
+            (true, _) => lines.push((tr!("Play time", "Tiempo de juego", "Temps de jeu"), tr!("Unlimited", "Ilimitado", "Illimité").to_owned())),
             (false, Some((left, total))) => lines.push((
-                tr!("Play time left", "Tiempo de juego restante"),
-                trf!("{left:.0} of {total:.0} hours", "{left:.0} de {total:.0} horas"),
+                tr!("Play time left", "Tiempo de juego restante", "Temps de jeu restant"),
+                trf!("{left:.0} of {total:.0} hours", "{left:.0} de {total:.0} horas", "{left:.0} sur {total:.0} heures"),
             )),
             (false, None) => {}
         }
         if let Some(ends) = &plan.period_ends {
-            lines.push((tr!("This period ends", "Este periodo termina"), ends.clone()));
+            lines.push((tr!("This period ends", "Este periodo termina", "Fin de la période en cours"), ends.clone()));
         }
         let best = best_pictures(&plan.sizes);
         if !best.is_empty() {
-            lines.push((tr!("Best picture", "Mejor imagen"), best));
+            lines.push((tr!("Best picture", "Mejor imagen", "Meilleure image"), best));
         }
         if let Some((used, size)) = plan.storage {
-            lines.push((tr!("Game storage", "Almacenamiento de juegos"), trf!("{used:.0} of {size:.0} GB used", "{used:.0} de {size:.0} GB usados")));
+            lines.push((tr!("Game storage", "Almacenamiento de juegos", "Stockage de jeux"), trf!("{used:.0} of {size:.0} GB used", "{used:.0} de {size:.0} GB usados", "{used:.0} sur {size:.0} Go utilisés")));
         }
         lines
     }
@@ -2087,12 +2088,12 @@ impl App {
     fn setting_value(&self, row: SettingRow) -> String {
         let s = &self.stream_settings;
         match row {
-            SettingRow::Diagnostics => tr!("Create a report", "Crear un informe").to_owned(),
-            SettingRow::VibrationTest => tr!("Vibrate now", "Vibrar ahora").to_owned(),
+            SettingRow::Diagnostics => tr!("Create a report", "Crear un informe", "Créer un rapport").to_owned(),
+            SettingRow::VibrationTest => tr!("Vibrate now", "Vibrar ahora", "Faire vibrer").to_owned(),
             SettingRow::Language => s.language.name().to_owned(),
             SettingRow::Buttons => {
-                let (_, english, spanish) = hints::CHOICES.iter().find(|(value, ..)| *value == s.buttons).unwrap_or(&hints::CHOICES[0]);
-                tr!(*english, *spanish).to_owned()
+                let (_, english, spanish, french) = hints::CHOICES.iter().find(|(value, ..)| *value == s.buttons).unwrap_or(&hints::CHOICES[0]);
+                tr!(*english, *spanish, *french).to_owned()
             }
             SettingRow::Resolution => settings::RESOLUTIONS
                 .iter()
@@ -2104,8 +2105,8 @@ impl App {
                 .iter()
                 .find(|(value, _)| *value == s.codec)
                 .map_or_else(|| s.codec.clone(), |(_, label)| (*label).to_owned()),
-            SettingRow::Hdr => (if s.hdr { tr!("On", "Activado") } else { tr!("Off", "Desactivado") }).to_owned(),
-            SettingRow::Player if s.player == "ndl" => tr!("NDL (H.264 only)", "NDL (solo H.264)").to_owned(),
+            SettingRow::Hdr => (if s.hdr { tr!("On", "Activado", "Activé") } else { tr!("Off", "Desactivado", "Désactivé") }).to_owned(),
+            SettingRow::Player if s.player == "ndl" => tr!("NDL (H.264 only)", "NDL (solo H.264)", "NDL (H.264 uniquement)").to_owned(),
             SettingRow::Player => settings::PLAYERS
                 .iter()
                 .find(|(value, _)| *value == s.player)
@@ -2113,11 +2114,11 @@ impl App {
             SettingRow::Region => {
                 let chosen = self.provider_id().map(|idp| s.region(&idp).to_owned()).unwrap_or_default();
                 let ping = |r: &Region| r.ping_ms.map_or_else(String::new, |ms| format!(" · {ms} ms"));
-                self.regions.iter().find(|r| r.url == chosen).map_or_else(|| tr!("Automatic", "Automática").to_owned(), |r| format!("{}{}", r.name, ping(r)))
+                self.regions.iter().find(|r| r.url == chosen).map_or_else(|| tr!("Automatic", "Automática", "Automatique").to_owned(), |r| format!("{}{}", r.name, ping(r)))
             }
-            SettingRow::Launcher => if s.big_picture { "Big Picture" } else { tr!("Desktop", "Escritorio") }.to_owned(),
-            SettingRow::TvGameMode => (if s.tv_game_mode { tr!("On", "Activado") } else { tr!("Off", "Desactivado") }).to_owned(),
-            SettingRow::Vibration => (if s.vibration { tr!("On", "Activado") } else { tr!("Off", "Desactivado") }).to_owned(),
+            SettingRow::Launcher => if s.big_picture { "Big Picture" } else { tr!("Desktop", "Escritorio", "Bureau") }.to_owned(),
+            SettingRow::TvGameMode => (if s.tv_game_mode { tr!("On", "Activado", "Activé") } else { tr!("Off", "Desactivado", "Désactivé") }).to_owned(),
+            SettingRow::Vibration => (if s.vibration { tr!("On", "Activado", "Activé") } else { tr!("Off", "Desactivado", "Désactivé") }).to_owned(),
         }
     }
 
@@ -2286,19 +2287,21 @@ impl App {
         let lowest_ping_note = self.lowest_ping_note();
         let vibration_note = vibration_note(self.pad_vibrates.values().copied());
         let p = &mut self.painter;
-        p.text(window, tr!("Settings", "Configuración"), MARGIN, 64.0, 48.0, TEXT, true, Align::Left);
+        p.text(window, tr!("Settings", "Configuración", "Paramètres"), MARGIN, 64.0, 48.0, TEXT, true, Align::Left);
         if !provider.is_empty() {
-            p.text(window, &trf!("Signed in through {provider}", "Sesión iniciada con {provider}"), CANVAS_W - MARGIN, 72.0, 28.0, DIM, false, Align::Right);
+            p.text(window, &trf!("Signed in through {provider}", "Sesión iniciada con {provider}", "Connexion via {provider}"), CANVAS_W - MARGIN, 72.0, 28.0, DIM, false, Align::Right);
         }
         let hint: Hints = if on_tabs {
             tr!(
                 &[(Key::LeftRight, "Section"), (Key::Down, "Choose"), (Key::Back, "Exit")],
-                &[(Key::LeftRight, "Sección"), (Key::Down, "Elegir"), (Key::Back, "Salir")]
+                &[(Key::LeftRight, "Sección"), (Key::Down, "Elegir"), (Key::Back, "Salir")],
+                &[(Key::LeftRight, "Section"), (Key::Down, "Choisir"), (Key::Back, "Quitter")]
             )
         } else {
             tr!(
                 &[(Key::LeftRight, "Change"), (Key::Pages, "Section"), (Key::Up, "Sections"), (Key::Back, "Exit")],
-                &[(Key::LeftRight, "Cambiar"), (Key::Pages, "Sección"), (Key::Up, "Secciones"), (Key::Back, "Salir")]
+                &[(Key::LeftRight, "Cambiar"), (Key::Pages, "Sección"), (Key::Up, "Secciones"), (Key::Back, "Salir")],
+                &[(Key::LeftRight, "Modifier"), (Key::Pages, "Section"), (Key::Up, "Sections"), (Key::Back, "Quitter")]
             )
         };
         footer(p, window, hint);
@@ -2343,7 +2346,7 @@ impl App {
             let rect = settings_row_rect(slot);
             p.round_rect(window, rect, 16.0, PANEL);
             p.text(window, label, rect.x + 40.0, rect.y + 19.0, 32.0, DIM, false, Align::Left);
-            let color = if *label == tr!("Membership", "Membresía") { ACCENT } else { TEXT };
+            let color = if *label == tr!("Membership", "Membresía", "Abonnement") { ACCENT } else { TEXT };
             let value = p.fit(value, 32.0, true, rect.w * 0.6);
             p.text(window, &value, rect.x + rect.w - 40.0, rect.y + 19.0, 32.0, color, true, Align::Right);
             below = rect.y + rect.h;
@@ -2351,7 +2354,7 @@ impl App {
 
         let help_y = below + 36.0;
         if tab == SettingsTab::Account {
-            p.paragraph(window, tr!("Settings only offer the picture sizes and frame rates your membership includes.", "Configuración solo ofrece los tamaños de imagen y cuadros por segundo que incluye tu membresía."), Rect::new(MARGIN, help_y, SETTINGS_W, 120.0), 28.0, DIM, Align::Left);
+            p.paragraph(window, tr!("Settings only offer the picture sizes and frame rates your membership includes.", "Configuración solo ofrece los tamaños de imagen y cuadros por segundo que incluye tu membresía.", "Les Paramètres ne proposent que les tailles d'image et fréquences d'images incluses dans votre abonnement."), Rect::new(MARGIN, help_y, SETTINGS_W, 120.0), 28.0, DIM, Align::Left);
         } else if !on_tabs {
             let row = rows[focus];
             let used = p.paragraph(window, row.help(), Rect::new(MARGIN, help_y, SETTINGS_W, 160.0), 28.0, DIM, Align::Left);
@@ -2359,7 +2362,7 @@ impl App {
                 p.text(window, note, MARGIN, help_y + used + 24.0, 28.0, WARN, false, Align::Left);
             }
             if !row.opens() && row != SettingRow::Language {
-                let mut note = tr!("Changes apply to the next game you start.", "Los cambios se aplican al próximo juego que inicies.").to_owned();
+                let mut note = tr!("Changes apply to the next game you start.", "Los cambios se aplican al próximo juego que inicies.", "Les changements s'appliquent au prochain jeu que vous lancerez.").to_owned();
                 if row == SettingRow::Region && let Some(lowest) = &lowest_ping_note {
                     note = format!("{lowest} {note}");
                 }
@@ -2370,7 +2373,7 @@ impl App {
         p.text(window, &version, MARGIN, 1020.0, 26.0, DIM, false, Align::Left);
         if let Some(newest) = self.releases.first() {
             let x = MARGIN + p.text_width(&version, 26.0, false);
-            p.text(window, &trf!("  ·  {} is available", "  ·  {} está disponible", newest.version), x, 1020.0, 26.0, ACCENT, false, Align::Left);
+            p.text(window, &trf!("  ·  {} is available", "  ·  {} está disponible", "  ·  {} est disponible", newest.version), x, 1020.0, 26.0, ACCENT, false, Align::Left);
         }
     }
 }
@@ -2393,34 +2396,34 @@ fn provider_menu(
 ) -> Menu {
     let pick = |idp: &str| Action::Provider(ProviderAnswer::Pick(idp.to_owned()));
     let message = match problem {
-        Some(reason) => trf!("{reason} Choose how to continue.", "{reason} Elige cómo continuar."),
-        None => tr!("Sign in with NVIDIA, or with the regional operator you subscribe through.", "Inicia sesión con NVIDIA o con el operador regional de tu suscripción.").to_owned(),
+        Some(reason) => trf!("{reason} Choose how to continue.", "{reason} Elige cómo continuar.", "{reason} Choisissez comment continuer."),
+        None => tr!("Sign in with NVIDIA, or with the regional operator you subscribe through.", "Inicia sesión con NVIDIA o con el operador regional de tu suscripción.", "Connectez-vous avec NVIDIA, ou avec l'opérateur régional de votre abonnement.").to_owned(),
     };
     let mut items: Vec<(String, Action)> = saved
         .iter()
-        .map(|account| (trf!("Continue as {}", "Continuar como {}", account.label()), Action::Provider(ProviderAnswer::Saved(account.user_id.clone()))))
+        .map(|account| (trf!("Continue as {}", "Continuar como {}", "Continuer en tant que {}", account.label()), Action::Provider(ProviderAnswer::Saved(account.user_id.clone()))))
         .collect();
     items.extend(providers.iter().map(|provider| (provider.display_name.clone(), pick(&provider.idp_id))));
     if problem.is_some() {
-        items.push((tr!("Reload the list", "Recargar la lista").into(), Action::Provider(ProviderAnswer::Retry)));
+        items.push((tr!("Reload the list", "Recargar la lista", "Recharger la liste").into(), Action::Provider(ProviderAnswer::Retry)));
     }
     let back = if adding {
-        items.push((tr!("Cancel", "Cancelar").into(), Action::Provider(ProviderAnswer::Cancel)));
+        items.push((tr!("Cancel", "Cancelar", "Annuler").into(), Action::Provider(ProviderAnswer::Cancel)));
         Action::Provider(ProviderAnswer::Cancel)
     } else {
         Action::Exit
     };
-    Menu::new(tr!("Choose how to sign in", "Elige cómo iniciar sesión"), message, items, back)
+    Menu::new(tr!("Choose how to sign in", "Elige cómo iniciar sesión", "Choisissez comment vous connecter"), message, items, back)
 }
 
 fn leave_sign_in_menu() -> Menu {
     Menu::new(
-        tr!("Stop signing in?", "¿Dejar de iniciar sesión?"),
+        tr!("Stop signing in?", "¿Dejar de iniciar sesión?", "Arrêter la connexion ?"),
         "",
         vec![
-            (tr!("Keep waiting", "Seguir esperando").into(), Action::CloseMenu),
-            (tr!("Back to the sign-in options", "Volver a las opciones").into(), Action::CancelSignIn),
-            (tr!("Exit", "Salir").into(), Action::Exit),
+            (tr!("Keep waiting", "Seguir esperando", "Continuer d'attendre").into(), Action::CloseMenu),
+            (tr!("Back to the sign-in options", "Volver a las opciones", "Retour aux options de connexion").into(), Action::CancelSignIn),
+            (tr!("Exit", "Salir", "Quitter").into(), Action::Exit),
         ],
         Action::CloseMenu,
     )
@@ -2432,37 +2435,37 @@ fn notice_menu(title: &str, message: String) -> Menu {
 
 fn conflict_menu(running: &str, wanted: &str) -> Menu {
     Menu::new(
-        tr!("A session is already running", "Ya hay una sesión abierta"),
-        trf!("{running} is still running on your account. Pick up where you left off, or end it and play {wanted}.", "{running} sigue abierto en tu cuenta. Continúa donde lo dejaste, o ciérralo y juega {wanted}."),
+        tr!("A session is already running", "Ya hay una sesión abierta", "Une session est déjà en cours"),
+        trf!("{running} is still running on your account. Pick up where you left off, or end it and play {wanted}.", "{running} sigue abierto en tu cuenta. Continúa donde lo dejaste, o ciérralo y juega {wanted}.", "{running} est toujours en cours sur votre compte. Reprenez là où vous en étiez, ou fermez cette session et jouez à {wanted}."),
         vec![
-            (trf!("Resume {running}", "Continuar {running}"), Action::Takeover(Takeover::Resume)),
-            (trf!("End it and play {wanted}", "Cerrarlo y jugar {wanted}"), Action::Takeover(Takeover::Replace)),
-            (tr!("Cancel", "Cancelar").into(), Action::Takeover(Takeover::Cancel)),
+            (trf!("Resume {running}", "Continuar {running}", "Reprendre {running}"), Action::Takeover(Takeover::Resume)),
+            (trf!("End it and play {wanted}", "Cerrarlo y jugar {wanted}", "La fermer et jouer à {wanted}"), Action::Takeover(Takeover::Replace)),
+            (tr!("Cancel", "Cancelar", "Annuler").into(), Action::Takeover(Takeover::Cancel)),
         ],
         Action::Takeover(Takeover::Cancel),
     )
 }
 
 fn sign_out_menu(user: &str, others: bool) -> Menu {
-    let who = if user.is_empty() { String::new() } else { trf!("You're signed in as {user}. ", "Iniciaste sesión como {user}. ") };
+    let who = if user.is_empty() { String::new() } else { trf!("You're signed in as {user}. ", "Iniciaste sesión como {user}. ", "Compte connecté : {user}. ") };
     let then = if others {
-        tr!("Your other saved account takes over. To use this one again, you'll sign in with a code on your phone.", "Se usará tu otra cuenta guardada. Para volver a esta, iniciarás sesión con un código en tu celular.")
+        tr!("Your other saved account takes over. To use this one again, you'll sign in with a code on your phone.", "Se usará tu otra cuenta guardada. Para volver a esta, iniciarás sesión con un código en tu celular.", "Votre autre compte enregistré prendra le relais. Pour réutiliser celui-ci, vous vous connecterez avec un code sur votre téléphone.")
     } else {
-        tr!("To play again, you'll sign in with a code on your phone, with this or another account.", "Para volver a jugar, iniciarás sesión con un código en tu celular, con esta u otra cuenta.")
+        tr!("To play again, you'll sign in with a code on your phone, with this or another account.", "Para volver a jugar, iniciarás sesión con un código en tu celular, con esta u otra cuenta.", "Pour rejouer, vous vous connecterez avec un code sur votre téléphone, avec ce compte ou un autre.")
     };
     Menu::new(
-        tr!("Sign out?", "¿Cerrar sesión?"),
+        tr!("Sign out?", "¿Cerrar sesión?", "Se déconnecter ?"),
         format!("{who}{then}"),
-        vec![(tr!("Sign out", "Cerrar sesión").into(), Action::SignOut), (tr!("Cancel", "Cancelar").into(), Action::CloseMenu)],
+        vec![(tr!("Sign out", "Cerrar sesión", "Se déconnecter").into(), Action::SignOut), (tr!("Cancel", "Cancelar", "Annuler").into(), Action::CloseMenu)],
         Action::CloseMenu,
     )
 }
 
 fn exit_menu() -> Menu {
     Menu::new(
-        tr!("Exit GeForce NOW?", "¿Salir de GeForce NOW?"),
+        tr!("Exit GeForce NOW?", "¿Salir de GeForce NOW?", "Quitter GeForce NOW ?"),
         "",
-        vec![(tr!("Exit", "Salir").into(), Action::Exit), (tr!("Cancel", "Cancelar").into(), Action::CloseMenu)],
+        vec![(tr!("Exit", "Salir", "Quitter").into(), Action::Exit), (tr!("Cancel", "Cancelar", "Annuler").into(), Action::CloseMenu)],
         Action::CloseMenu,
     )
 }
@@ -2485,42 +2488,42 @@ fn stats_rows(profile: Option<&Profile>, stats: Option<&Stats>) -> Vec<(&'static
         if profile.hdr {
             stream.push_str(" · HDR");
         }
-        rows.push((tr!("Stream", "Video"), stream, false));
+        rows.push((tr!("Stream", "Video", "Flux"), stream, false));
         let server = [profile.server.as_str(), profile.gpu.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>();
         if !server.is_empty() {
-            rows.push((tr!("Server", "Servidor"), server.join(" · "), false));
+            rows.push((tr!("Server", "Servidor", "Serveur"), server.join(" · "), false));
         }
     }
     match stats.picture {
         // The TV's own counts: what arrives is not always what it shows.
         Some(picture) => {
-            rows.push((tr!("Frames arriving", "Cuadros que llegan"), number(stats.fps, 0, "fps"), false));
+            rows.push((tr!("Frames arriving", "Cuadros que llegan", "Images reçues"), number(stats.fps, 0, "fps"), false));
             let short = stats.fps.is_some_and(|fps| f64::from(picture.shown) + 2.0 < fps);
-            rows.push((tr!("Frames the TV shows", "Cuadros que muestra la TV"), format!("{} fps", picture.shown), short));
-            rows.push((tr!("Late frames", "Cuadros tarde"), format!("{} /s", picture.late + picture.dropped), picture.late + picture.dropped > 2));
+            rows.push((tr!("Frames the TV shows", "Cuadros que muestra la TV", "Images affichées par la TV"), format!("{} fps", picture.shown), short));
+            rows.push((tr!("Late frames", "Cuadros tarde", "Images en retard"), format!("{} /s", picture.late + picture.dropped), picture.late + picture.dropped > 2));
         }
-        None => rows.push((tr!("Frame rate", "Cuadros por segundo"), number(stats.fps, 1, "fps"), false)),
+        None => rows.push((tr!("Frame rate", "Cuadros por segundo", "Fréquence d'images"), number(stats.fps, 1, "fps"), false)),
     }
     let mut bitrate = number(stats.bitrate_mbps, 1, "Mbps");
     if let (Some(_), Some(max)) = (stats.bitrate_mbps, profile.and_then(|p| p.max_bitrate_mbps)) {
         bitrate = format!("{} / {max:.0} Mbps", number(stats.bitrate_mbps, 1, "").trim_end());
     }
-    rows.push(("Bitrate", bitrate, false));
+    rows.push((tr!("Bitrate", "Bitrate", "Débit"), bitrate, false));
     rows.push(("Ping", number(stats.ping_ms, 0, "ms"), stats.ping_ms.is_some_and(|ms| ms > 50.0)));
     // Shown once a controller is used: how long the app held each press before sending it.
     if let Some((average, max)) = stats.input_delay_ms {
-        let value = trf!("{average:.1} ms · max {max:.0} ms", "{average:.1} ms · máx. {max:.0} ms");
-        rows.push((tr!("Controller delay", "Retraso del mando"), value, average > 20.0));
+        let value = trf!("{average:.1} ms · max {max:.0} ms", "{average:.1} ms · máx. {max:.0} ms", "{average:.1} ms · max. {max:.0} ms");
+        rows.push((tr!("Controller delay", "Retraso del mando", "Retard de la manette"), value, average > 20.0));
     }
-    rows.push((tr!("Jitter", "Variación"), number(stats.jitter_ms, 1, "ms"), stats.jitter_ms.is_some_and(|ms| ms > 10.0)));
-    rows.push((tr!("Packet loss", "Paquetes perdidos"), number(stats.loss_percent, 1, "%"), stats.loss_percent.is_some_and(|p| p >= 1.0)));
+    rows.push((tr!("Jitter", "Variación", "Gigue"), number(stats.jitter_ms, 1, "ms"), stats.jitter_ms.is_some_and(|ms| ms > 10.0)));
+    rows.push((tr!("Packet loss", "Paquetes perdidos", "Perte de paquets"), number(stats.loss_percent, 1, "%"), stats.loss_percent.is_some_and(|p| p >= 1.0)));
     // On the TV this only times handing the frame over; the decoding is part of the display lag.
     if stats.display_lag_ms.is_none() {
-        rows.push((tr!("Decode", "Decodificación"), number(stats.decode_ms, 1, "ms"), false));
+        rows.push((tr!("Decode", "Decodificación", "Décodage"), number(stats.decode_ms, 1, "ms"), false));
     }
     if TV || stats.display_lag_ms.is_some() {
         let lag = stats.display_lag_ms.map(|ms| ms as f64);
-        rows.push((tr!("Display lag", "Retraso de pantalla"), number(lag, 0, "ms"), lag.is_some_and(|ms| ms > 100.0)));
+        rows.push((tr!("Display lag", "Retraso de pantalla", "Retard d'affichage"), number(lag, 0, "ms"), lag.is_some_and(|ms| ms > 100.0)));
     }
     rows
 }
@@ -2533,12 +2536,12 @@ fn brand(p: &mut Painter, window: &mut Window) {
 /// in the menu; a remote with colour keys has them on Red and Green too.
 fn stream_hint() -> &'static str {
     match hints::current() {
-        hints::Glyphs::Xbox => tr!("Xbox button: menu, with statistics and the keyboard", "Botón Xbox: menú, con estadísticas y teclado"),
-        hints::Glyphs::PlayStation => tr!("PS button: menu, with statistics and the keyboard", "Botón PS: menú, con estadísticas y teclado"),
+        hints::Glyphs::Xbox => tr!("Xbox button: menu, with statistics and the keyboard", "Botón Xbox: menú, con estadísticas y teclado", "Bouton Xbox : menu, avec statistiques et clavier"),
+        hints::Glyphs::PlayStation => tr!("PS button: menu, with statistics and the keyboard", "Botón PS: menú, con estadísticas y teclado", "Bouton PS : menu, avec statistiques et clavier"),
         hints::Glyphs::Remote if hints::colour_keys() => {
-            tr!("Back: menu  ·  Red: statistics  ·  Green: keyboard", "Atrás: menú  ·  Rojo: estadísticas  ·  Verde: teclado")
+            tr!("Back: menu  ·  Red: statistics  ·  Green: keyboard", "Atrás: menú  ·  Rojo: estadísticas  ·  Verde: teclado", "Retour : menu  ·  Rouge : statistiques  ·  Vert : clavier")
         }
-        hints::Glyphs::Remote => tr!("Back: menu, with statistics and the keyboard", "Atrás: menú, con estadísticas y teclado"),
+        hints::Glyphs::Remote => tr!("Back: menu, with statistics and the keyboard", "Atrás: menú, con estadísticas y teclado", "Retour : menu, avec statistiques et clavier"),
     }
 }
 

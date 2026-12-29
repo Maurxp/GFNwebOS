@@ -83,7 +83,7 @@ impl App {
                 }
                 Err(TryRecvError::Empty) => {}
                 Err(TryRecvError::Disconnected) => {
-                    diagnostics.state = State::Failed(tr!("The report couldn't be made.", "No se pudo crear el informe.").into());
+                    diagnostics.state = State::Failed(tr!("The report couldn't be made.", "No se pudo crear el informe.", "Le rapport n'a pas pu être créé.").into());
                     self.dirty = true;
                 }
             },
@@ -107,7 +107,7 @@ impl App {
         p.fill(window, Rect::new(-CANVAS_W, -CANVAS_H, CANVAS_W * 3.0, CANVAS_H * 3.0), SCRIM);
         p.round_rect(window, BOX, 24.0, PANEL);
         let (x, y) = (BOX.x + PAD, BOX.y + PAD);
-        p.text(window, tr!("Diagnostics", "Diagnóstico"), x, y, 44.0, TEXT, true, Align::Left);
+        p.text(window, tr!("Diagnostics", "Diagnóstico", "Diagnostic"), x, y, 44.0, TEXT, true, Align::Left);
         let column = BOX.w - 3.0 * PAD - QR_SIDE;
         let mut at = y + 90.0;
         macro_rules! say {
@@ -116,41 +116,42 @@ impl App {
             };
         }
         match &diagnostics.state {
-            State::Preparing(_) => say!(tr!("Preparing the report…", "Preparando el informe…"), 30.0, TEXT),
+            State::Preparing(_) => say!(tr!("Preparing the report…", "Preparando el informe…", "Préparation du rapport…"), 30.0, TEXT),
             State::Failed(error) => {
-                say!(&trf!("The report couldn't be shared. {error}", "No se pudo compartir el informe. {error}"), 30.0, WARN);
+                say!(&trf!("The report couldn't be shared. {error}", "No se pudo compartir el informe. {error}", "Le rapport n'a pas pu être partagé. {error}"), 30.0, WARN);
             }
             State::Ready { url, downloads, .. } => {
                 // Laid out as the sign-in screen is: numbered steps, the address in a box.
-                say!(tr!("1. Connect your phone to the same Wi-Fi as the TV.", "1. Conecta tu celular al mismo Wi-Fi que la TV."), 30.0, DIM);
+                say!(tr!("1. Connect your phone to the same Wi-Fi as the TV.", "1. Conecta tu celular al mismo Wi-Fi que la TV.", "1. Connectez votre téléphone au même Wi-Fi que la TV."), 30.0, DIM);
                 let fits = p.text_width(url, 38.0, true) + 64.0 <= column;
                 if fits {
-                    say!(tr!("2. Scan the code, or open:", "2. Escanea el código, o abre:"), 30.0, DIM);
+                    say!(tr!("2. Scan the code, or open:", "2. Escanea el código, o abre:", "2. Scannez le code, ou ouvrez :"), 30.0, DIM);
                     let box_w = p.text_width(url, 38.0, true) + 64.0;
                     p.round_rect(window, Rect::new(x, at - 6.0, box_w, 76.0), 14.0, BACKGROUND);
                     p.text(window, url, x + box_w / 2.0, at + 10.0, 38.0, ACCENT, true, Align::Center);
                     at += 76.0 + 26.0;
                 } else {
-                    say!(tr!("2. Scan the code.", "2. Escanea el código."), 30.0, DIM);
+                    say!(tr!("2. Scan the code.", "2. Escanea el código.", "2. Scannez le code."), 30.0, DIM);
                 }
-                say!(tr!("3. Send the file it downloads to the developer.", "3. Envía el archivo que se descarga al desarrollador."), 30.0, DIM);
+                say!(tr!("3. Send the file it downloads to the developer.", "3. Envía el archivo que se descarga al desarrollador.", "3. Envoyez le fichier téléchargé au développeur."), 30.0, DIM);
                 at += 8.0;
                 say!(
                     tr!(
                         "It holds the app's last three runs, your TV, its network and your settings. No e-mail addresses, passwords or Wi-Fi name.",
-                        "Incluye las tres últimas ejecuciones de la app, tu TV, su red y tus ajustes. Sin correos, contraseñas ni el nombre del Wi-Fi."
+                        "Incluye las tres últimas ejecuciones de la app, tu TV, su red y tus ajustes. Sin correos, contraseñas ni el nombre del Wi-Fi.",
+                        "Il contient les trois dernières sessions de l'application, votre TV, son réseau et vos réglages. Aucune adresse e-mail, aucun mot de passe, aucun nom de Wi-Fi."
                     ),
                     26.0,
                     DIM
                 );
                 let status = match downloads {
-                    0 => tr!("Waiting for your phone", "Esperando a tu celular").to_owned(),
-                    1 => tr!("Downloaded once", "Descargado una vez").to_owned(),
-                    n => trf!("Downloaded {n} times", "Descargado {n} veces"),
+                    0 => tr!("Waiting for your phone", "Esperando a tu celular", "En attente de votre téléphone").to_owned(),
+                    1 => tr!("Downloaded once", "Descargado una vez", "Téléchargé une fois").to_owned(),
+                    n => trf!("Downloaded {n} times", "Descargado {n} veces", "Téléchargé {n} fois"),
                 };
                 let qr_bottom = y + 90.0 + QR_SIDE + 12.0;
                 p.text(window, &status, BOX.x + BOX.w - PAD - QR_SIDE / 2.0, qr_bottom + 30.0, 28.0, if *downloads > 0 { ACCENT } else { DIM }, *downloads > 0, Align::Center);
-                p.text(window, tr!("The link works only while this window is open.", "El enlace solo funciona mientras esta ventana esté abierta."), x, BOX.y + BOX.h - PAD - 10.0, 26.0, DIM, false, Align::Left);
+                p.text(window, tr!("The link works only while this window is open.", "El enlace solo funciona mientras esta ventana esté abierta.", "Le lien ne fonctionne que tant que cette fenêtre reste ouverte."), x, BOX.y + BOX.h - PAD - 10.0, 26.0, DIM, false, Align::Left);
             }
         }
         let _ = at; // each step moves it, the last one included
@@ -161,6 +162,6 @@ impl App {
                 p.image(window, texture, qr, 255);
             }
         }
-        hints::draw(p, window, tr!(&[(Key::Back, "Close")], &[(Key::Back, "Cerrar")]), BOX.x + BOX.w - PAD, BOX.y + BOX.h - PAD - 10.0, 26.0, DIM);
+        hints::draw(p, window, tr!(&[(Key::Back, "Close")], &[(Key::Back, "Cerrar")], &[(Key::Back, "Fermer")]), BOX.x + BOX.w - PAD, BOX.y + BOX.h - PAD - 10.0, 26.0, DIM);
     }
 }

@@ -76,7 +76,7 @@ impl App {
     /// The account in use first, then the others, then the add button.
     fn profile_tiles(&self) -> Vec<Tile> {
         let active = Tile {
-            name: if self.user.is_empty() { tr!("Your account", "Tu cuenta").to_owned() } else { self.user.clone() },
+            name: if self.user.is_empty() { tr!("Your account", "Tu cuenta", "Votre compte").to_owned() } else { self.user.clone() },
             provider: self.provider.clone(),
             kind: Kind::Active,
         };
@@ -85,7 +85,7 @@ impl App {
             provider: account.provider.clone(),
             kind: Kind::Other(account.user_id.clone()),
         });
-        let add = Tile { name: tr!("Add account", "Agregar cuenta").to_owned(), provider: String::new(), kind: Kind::Add };
+        let add = Tile { name: tr!("Add account", "Agregar cuenta", "Ajouter un compte").to_owned(), provider: String::new(), kind: Kind::Add };
         std::iter::once(active).chain(others).chain(std::iter::once(add)).collect()
     }
 
@@ -95,7 +95,7 @@ impl App {
         let side = AVATAR.min(column - 40.0);
         let left = (CANVAS_W - column * tiles as f32) / 2.0;
         let avatars = (0..tiles).map(|i| Rect::new(left + column * i as f32 + (column - side) / 2.0, AVATAR_Y, side, side)).collect();
-        let label = tr!("Sign out of the account in use", "Cerrar sesión en la cuenta en uso");
+        let label = tr!("Sign out of the account in use", "Cerrar sesión en la cuenta en uso", "Se déconnecter du compte actif");
         let w = self.painter.text_width(label, 28.0, true) + 96.0;
         (avatars, Rect::new((CANVAS_W - w) / 2.0, SIGN_OUT_Y, w, 64.0), column)
     }
@@ -174,7 +174,7 @@ impl App {
         let active_id = self.scope["userId"].as_str().unwrap_or_default().to_owned();
         let p = &mut self.painter;
         p.fill(window, Rect::new(-CANVAS_W, -CANVAS_H, CANVAS_W * 3.0, CANVAS_H * 3.0), VEIL);
-        p.text(window, tr!("Who's playing?", "¿Quién va a jugar?"), CANVAS_W / 2.0, TITLE_Y, 64.0, TEXT, true, Align::Center);
+        p.text(window, tr!("Who's playing?", "¿Quién va a jugar?", "Qui joue ?"), CANVAS_W / 2.0, TITLE_Y, 64.0, TEXT, true, Align::Center);
         for (i, (tile, avatar)) in tiles.iter().zip(&avatars).enumerate() {
             let focused = focus == Spot::Tile(i);
             if focused {
@@ -215,16 +215,17 @@ impl App {
                 y += 38.0;
             }
             if tile.kind == Kind::Active {
-                p.text(window, tr!("In use", "En uso"), cx, y, 22.0, ACCENT, true, Align::Center);
+                p.text(window, tr!("In use", "En uso", "Actif"), cx, y, 22.0, ACCENT, true, Align::Center);
             }
         }
         let focused = focus == Spot::SignOut;
         p.round_rect(window, sign_out, 32.0, if focused { ACCENT } else { BUTTON });
-        let label = tr!("Sign out of the account in use", "Cerrar sesión en la cuenta en uso");
+        let label = tr!("Sign out of the account in use", "Cerrar sesión en la cuenta en uso", "Se déconnecter du compte actif");
         p.text(window, label, sign_out.x + sign_out.w / 2.0, sign_out.y + 16.0, 28.0, if focused { ON_ACCENT } else { TEXT }, true, Align::Center);
         let hint: Hints = tr!(
             &[(Key::LeftRight, "Move"), (Key::Ok, "Choose"), (Key::Back, "Close")],
-            &[(Key::LeftRight, "Mover"), (Key::Ok, "Elegir"), (Key::Back, "Cerrar")]
+            &[(Key::LeftRight, "Mover"), (Key::Ok, "Elegir"), (Key::Back, "Cerrar")],
+            &[(Key::LeftRight, "Déplacer"), (Key::Ok, "Choisir"), (Key::Back, "Fermer")]
         );
         super::footer(p, window, hint);
     }

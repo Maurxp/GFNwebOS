@@ -191,7 +191,7 @@ impl Library {
         self.genre_names.get(code).cloned().unwrap_or_else(|| title_case(code))
     }
 
-    /// tr!("All genres", "Todos los géneros") first, then each genre in the library with its number of games, most first.
+    /// tr!("All genres", "Todos los géneros", "Tous les genres") first, then each genre in the library with its number of games, most first.
     /// Counted over the whole library so they stay put while a search is typed.
     fn genre_rows(&self) -> Vec<(Option<String>, usize)> {
         let mut rows = vec![(None, self.games.len())];
@@ -291,31 +291,34 @@ impl Library {
     fn hint(&self, typing: bool) -> Hints {
         if typing {
             return if TV {
-                tr!(&[(Key::None, "Type to search"), (Key::Back, "Done")], &[(Key::None, "Escribe para buscar"), (Key::Back, "Listo")])
+                tr!(&[(Key::None, "Type to search"), (Key::Back, "Done")], &[(Key::None, "Escribe para buscar"), (Key::Back, "Listo")], &[(Key::None, "Tapez pour rechercher"), (Key::Back, "Terminé")])
             } else {
-                tr!(&[(Key::None, "Type to search"), (Key::Ok, "Done")], &[(Key::None, "Escribe para buscar"), (Key::Ok, "Listo")])
+                tr!(&[(Key::None, "Type to search"), (Key::Ok, "Done")], &[(Key::None, "Escribe para buscar"), (Key::Ok, "Listo")], &[(Key::None, "Tapez pour rechercher"), (Key::Ok, "Terminé")])
             };
         }
         if self.genre_menu.is_some() {
             return tr!(
                 &[(Key::UpDown, "Move"), (Key::Ok, "Apply"), (Key::Back, "Close")],
-                &[(Key::UpDown, "Mover"), (Key::Ok, "Aplicar"), (Key::Back, "Cerrar")]
+                &[(Key::UpDown, "Mover"), (Key::Ok, "Aplicar"), (Key::Back, "Cerrar")],
+                &[(Key::UpDown, "Déplacer"), (Key::Ok, "Appliquer"), (Key::Back, "Fermer")]
             );
         }
         match self.focus {
             Focus::Grid => tr!(
                 &[(Key::Ok, "Details"), (Key::Play, "Play"), (Key::Pages, "Page"), (Key::Back, "Exit")],
-                &[(Key::Ok, "Detalles"), (Key::Play, "Jugar"), (Key::Pages, "Página"), (Key::Back, "Salir")]
+                &[(Key::Ok, "Detalles"), (Key::Play, "Jugar"), (Key::Pages, "Página"), (Key::Back, "Salir")],
+                &[(Key::Ok, "Détails"), (Key::Play, "Jouer"), (Key::Pages, "Page"), (Key::Back, "Quitter")]
             ),
-            Focus::Header(_) => tr!(&[(Key::Ok, "Open"), (Key::Back, "Exit")], &[(Key::Ok, "Abrir"), (Key::Back, "Salir")]),
+            Focus::Header(_) => tr!(&[(Key::Ok, "Open"), (Key::Back, "Exit")], &[(Key::Ok, "Abrir"), (Key::Back, "Salir")], &[(Key::Ok, "Ouvrir"), (Key::Back, "Quitter")]),
             Focus::Toolbar(index) => match TOOLS[index] {
-                Tool::Search if self.query.is_empty() => tr!(&[(Key::Ok, "Search"), (Key::Back, "Exit")], &[(Key::Ok, "Buscar"), (Key::Back, "Salir")]),
+                Tool::Search if self.query.is_empty() => tr!(&[(Key::Ok, "Search"), (Key::Back, "Exit")], &[(Key::Ok, "Buscar"), (Key::Back, "Salir")], &[(Key::Ok, "Rechercher"), (Key::Back, "Quitter")]),
                 Tool::Search => tr!(
                     &[(Key::Ok, "Edit the search"), (Key::Back, "Clear it")],
-                    &[(Key::Ok, "Editar la búsqueda"), (Key::Back, "Borrarla")]
+                    &[(Key::Ok, "Editar la búsqueda"), (Key::Back, "Borrarla")],
+                    &[(Key::Ok, "Modifier la recherche"), (Key::Back, "Effacer")]
                 ),
-                Tool::Genre => tr!(&[(Key::Ok, "Choose a genre"), (Key::Back, "Exit")], &[(Key::Ok, "Elegir un género"), (Key::Back, "Salir")]),
-                Tool::Sort => tr!(&[(Key::Ok, "Change the order"), (Key::Back, "Exit")], &[(Key::Ok, "Cambiar el orden"), (Key::Back, "Salir")]),
+                Tool::Genre => tr!(&[(Key::Ok, "Choose a genre"), (Key::Back, "Exit")], &[(Key::Ok, "Elegir un género"), (Key::Back, "Salir")], &[(Key::Ok, "Choisir un genre"), (Key::Back, "Quitter")]),
+                Tool::Sort => tr!(&[(Key::Ok, "Change the order"), (Key::Back, "Exit")], &[(Key::Ok, "Cambiar el orden"), (Key::Back, "Salir")], &[(Key::Ok, "Changer l'ordre"), (Key::Back, "Quitter")]),
             },
         }
     }
@@ -510,15 +513,15 @@ impl App {
     /// In `TOOLS` order.
     fn toolbar_buttons(&self) -> Vec<(Rect, String)> {
         let library = &self.library;
-        let search = if library.query.is_empty() { tr!("Search games", "Buscar juegos").to_owned() } else { library.query.clone() };
-        let genre = library.genre.as_deref().map_or_else(|| tr!("All", "Todos").to_owned(), |genre| library.genre_label(genre));
+        let search = if library.query.is_empty() { tr!("Search games", "Buscar juegos", "Rechercher des jeux").to_owned() } else { library.query.clone() };
+        let genre = library.genre.as_deref().map_or_else(|| tr!("All", "Todos", "Tous").to_owned(), |genre| library.genre_label(genre));
         let sort = match library.sort {
-            Sort::Recent => tr!("Recently played", "Jugados recientemente"),
+            Sort::Recent => tr!("Recently played", "Jugados recientemente", "Joués récemment"),
             Sort::Title => "A–Z",
         };
         let mut buttons = vec![(Rect::new(MARGIN, TOOLBAR_Y, SEARCH_W, TOOLBAR_H), search)];
         let mut x = MARGIN + SEARCH_W + 20.0;
-        for label in [trf!("Genre: {genre}  ⌄", "Género: {genre}  ⌄"), trf!("Sort: {sort}", "Orden: {sort}")] {
+        for label in [trf!("Genre: {genre}  ⌄", "Género: {genre}  ⌄", "Genre : {genre}  ⌄"), trf!("Sort: {sort}", "Orden: {sort}", "Tri : {sort}")] {
             let w = self.painter.text_width(&label, TOOL_SIZE, true) + 48.0;
             buttons.push((Rect::new(x, TOOLBAR_Y, w, TOOLBAR_H), label));
             x += w + 20.0;
@@ -542,7 +545,7 @@ impl App {
             .map(|(slot, (index, (genre, count)))| GenreRow {
                 rect: Rect::new(anchor.x, top + slot as f32 * GENRE_ROW_H, GENRE_MENU_W, GENRE_ROW_H - 8.0),
                 index,
-                label: genre.as_deref().map_or_else(|| tr!("All genres", "Todos los géneros").to_owned(), |genre| self.library.genre_label(genre)),
+                label: genre.as_deref().map_or_else(|| tr!("All genres", "Todos los géneros", "Tous les genres").to_owned(), |genre| self.library.genre_label(genre)),
                 count,
                 active: genre == self.library.genre,
             })
@@ -698,18 +701,18 @@ impl App {
         }
         let (shown, total) = (self.library.view.len(), self.library.games.len());
         if total > 0 {
-            let count = if shown == total { trf!("{total} games", "{total} juegos") } else { trf!("{shown} of {total} games", "{shown} de {total} juegos") };
+            let count = if shown == total { trf!("{total} games", "{total} juegos", "{total} jeux") } else { trf!("{shown} of {total} games", "{shown} de {total} juegos", "{shown} sur {total} jeux") };
             let bar = Rect::new(0.0, TOOLBAR_Y, 0.0, TOOLBAR_H);
             p.text(window, &count, CANVAS_W - MARGIN, text_top(bar, TOOL_SIZE), TOOL_SIZE, DIM, false, Align::Right);
         }
         if total == 0 {
-            p.text(window, tr!("Your library is empty", "Tu biblioteca está vacía"), CANVAS_W / 2.0, 440.0, 44.0, TEXT, true, Align::Center);
-            p.text(window, tr!("Add games at play.geforcenow.com and they will show up here.", "Agrega juegos en play.geforcenow.com y aparecerán aquí."), CANVAS_W / 2.0, 510.0, 30.0, DIM, false, Align::Center);
+            p.text(window, tr!("Your library is empty", "Tu biblioteca está vacía", "Votre bibliothèque est vide"), CANVAS_W / 2.0, 440.0, 44.0, TEXT, true, Align::Center);
+            p.text(window, tr!("Add games at play.geforcenow.com and they will show up here.", "Agrega juegos en play.geforcenow.com y aparecerán aquí.", "Ajoutez des jeux sur play.geforcenow.com et ils apparaîtront ici."), CANVAS_W / 2.0, 510.0, 30.0, DIM, false, Align::Center);
             return;
         }
         if shown == 0 {
-            p.text(window, tr!("No games match", "Ningún juego coincide"), CANVAS_W / 2.0, 480.0, 44.0, TEXT, true, Align::Center);
-            p.text(window, tr!("Clear the search or choose All genres.", "Borra la búsqueda o elige Todos los géneros."), CANVAS_W / 2.0, 550.0, 30.0, DIM, false, Align::Center);
+            p.text(window, tr!("No games match", "Ningún juego coincide", "Aucun jeu ne correspond"), CANVAS_W / 2.0, 480.0, 44.0, TEXT, true, Align::Center);
+            p.text(window, tr!("Clear the search or choose All genres.", "Borra la búsqueda o elige Todos los géneros.", "Effacez la recherche ou choisissez Tous les genres."), CANVAS_W / 2.0, 550.0, 30.0, DIM, false, Align::Center);
             self.draw_genre_menu(window);
             return;
         }
@@ -842,6 +845,16 @@ impl App {
                 ("SHOOTER", "Disparos"),
                 ("SIMULATION", "Simulación"),
                 ("STRATEGY", "Estrategia"),
+            ]
+            .as_slice(),
+            [
+                ("ACTION", "Action"),
+                ("ADVENTURE", "Aventure"),
+                ("RACING", "Course"),
+                ("RPG", "Jeu de rôle"),
+                ("SHOOTER", "Tir"),
+                ("SIMULATION", "Simulation"),
+                ("STRATEGY", "Stratégie"),
             ]
             .as_slice()
         );

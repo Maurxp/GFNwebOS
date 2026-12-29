@@ -66,7 +66,7 @@ fn call<T>(uri: &str, payload: &Value, silence: Duration, mut each: impl FnMut(&
                     break Ok(result);
                 }
             }
-            Err(_) => break Err(tr!("The TV's installer doesn't answer.", "El instalador de la TV no responde.").to_owned()),
+            Err(_) => break Err(tr!("The TV's installer doesn't answer.", "El instalador de la TV no responde.", "L'installateur de la TV ne répond pas.").to_owned()),
         }
     };
     let _ = sender.kill();
@@ -136,7 +136,7 @@ fn install(release: &Release, report: &dyn Fn(Progress)) -> Result<(), String> {
 
 /// Nothing is installed unless every byte is the one GitHub published.
 fn download(package: &Package, file: &Path, report: &dyn Fn(Progress)) -> Result<(), String> {
-    let failed = |error: String| trf!("The download failed: {error}", "La descarga falló: {error}");
+    let failed = |error: String| trf!("The download failed: {error}", "La descarga falló: {error}", "Le téléchargement a échoué : {error}");
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .https_only(true)
         .timeout_connect(Some(CONNECT_TIMEOUT))
@@ -151,7 +151,7 @@ fn download(package: &Package, file: &Path, report: &dyn Fn(Progress)) -> Result
     let out = std::fs::OpenOptions::new().write(true).create_new(true).open(file).map_err(|e| failed(e.to_string()))?;
     let sha256 = copy(body, out, package.size, &mut |percent| report(Progress::Downloading(percent))).map_err(|e| failed(e.to_string()))?;
     if sha256 != package.sha256 {
-        return Err(tr!("The downloaded file is damaged. Try again.", "El archivo descargado está dañado. Intenta de nuevo.").to_owned());
+        return Err(tr!("The downloaded file is damaged. Try again.", "El archivo descargado está dañado. Intenta de nuevo.", "Le fichier téléchargé est endommagé. Réessayez.").to_owned());
     }
     Ok(())
 }
@@ -199,6 +199,7 @@ fn check_space(dir: &str, package: &Package) -> Result<(), String> {
         Some(free) if free < need => Err(trf!(
             "It needs {} MB of free space on the TV, and there are {}. Remove an app you don't use.",
             "Necesita {} MB libres en la TV y hay {}. Borra una app que no uses.",
+            "Il faut {} Mo d'espace libre sur la TV, et il n'y en a que {}. Supprimez une application que vous n'utilisez pas.",
             need.div_ceil(1 << 20),
             free >> 20
         )),
